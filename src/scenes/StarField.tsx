@@ -1,15 +1,21 @@
 import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
+import { diveState } from '../systems/dive'
+import { getTime } from '../systems/scrollTimeline'
 
 interface Props {
   count?: number
   radius?: number
 }
 
-/** A slow drifting field of stars. Used behind the Enter screen and in chapter 2. */
+/**
+ * The star field behind chapters 1 to 4. It stretches outward as the dive deepens,
+ * so the stars rush past, and fades as we drop through Earth's atmosphere.
+ */
 export default function StarField({ count = 6000, radius = 400 }: Props) {
   const ref = useRef<THREE.Points>(null)
+  const mat = useRef<THREE.PointsMaterial>(null)
 
   const geometry = useMemo(() => {
     const positions = new Float32Array(count * 3)
@@ -18,7 +24,6 @@ export default function StarField({ count = 6000, radius = 400 }: Props) {
     const cool = new THREE.Color('#9FC6FF')
     const c = new THREE.Color()
     for (let i = 0; i < count; i++) {
-      // Uniform points inside a sphere, kept away from the camera.
       const r = radius * Math.cbrt(0.05 + 0.95 * Math.random())
       const theta = Math.random() * Math.PI * 2
       const phi = Math.acos(2 * Math.random() - 1)
@@ -35,14 +40,20 @@ export default function StarField({ count = 6000, radius = 400 }: Props) {
   }, [count, radius])
 
   useFrame((_, delta) => {
-    if (!ref.current) return
-    ref.current.rotation.y += delta * 0.006
-    ref.current.rotation.x += delta * 0.002
+    const p = ref.current
+    if (!p || !mat.current) return
+    const depth = diveState(getTime()).depth
+    const s = Math.pow(1.6, depth)
+    p.scale.set(s, s, 1)
+    p.rotation.z += delta * 0.004
+    const fade = 1 - Math.min(1, Math.max(0, (depth - 3.2) / 0.5))
+    mat.current.opacity = 0.9 * fade
+    p.visible = fade > 0.003
   })
 
   return (
-    <points ref={ref} geometry={geometry}>
-      <pointsMaterial size={1.4} sizeAttenuation vertexColors transparent opacity={0.9} depthWrite={false} />
+    <points ref={ref} geometry={geometry} renderOrder={-1}>
+      <pointsMaterial ref={mat} size={1.4} sizeAttenuation vertexColors transparent opacity={0.9} depthWrite={false} depthTest={false} />
     </points>
   )
 }

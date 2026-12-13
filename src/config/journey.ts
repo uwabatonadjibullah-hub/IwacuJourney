@@ -167,8 +167,11 @@ export const chapters: Chapter[] = [
     ambience: 'space',
     piano: true,
     placeholderColour: '#0B0F2A',
-    assets: {},
-    placeholderFields: draft,
+    assets: {
+      carina: '/images/chapter02Carina.webp',
+      deepField: '/images/chapter02DeepField.webp',
+    },
+    placeholderFields: ['narration', 'audio', 'timing'],
   },
   {
     id: 'ch03',
@@ -183,8 +186,8 @@ export const chapters: Chapter[] = [
     ambience: 'space',
     piano: true,
     placeholderColour: '#1C1240',
-    assets: {},
-    placeholderFields: draft,
+    assets: { milkyWay: '/images/chapter03MilkyWay.webp' },
+    placeholderFields: ['narration', 'audio', 'timing'],
   },
   {
     id: 'ch04',
@@ -199,8 +202,12 @@ export const chapters: Chapter[] = [
     ambience: 'wind',
     piano: true,
     placeholderColour: '#0A3A66',
-    assets: {},
-    placeholderFields: draft,
+    assets: {
+      earthDay: '/images/chapter04EarthDay.webp',
+      earthNight: '/images/chapter04EarthNight.webp',
+      // PLACEHOLDER: clouds are drawn in the shader until a NASA cloud map is added.
+    },
+    placeholderFields: ['narration', 'audio', 'timing'],
   },
   {
     id: 'ch05',
@@ -366,3 +373,35 @@ export const uiText = {
   menuHint: 'Press Escape to close',
   placeholderBadge: 'Placeholder visual',
 }
+
+/**
+ * The nested zoom. Each entry describes the move from that chapter into the next.
+ * anchor: where the next scene sits inside this one, in viewport heights from the centre (x right, y up).
+ * factor: how much smaller the next scene is at that spot (about 10 per chapter).
+ * direction 'out' reverses the move: this chapter sits inside the next one, and the camera pulls back.
+ * Scene artwork must place its doorway, galaxy, hill top and so on at the anchor.
+ */
+export interface Dive {
+  anchor: [number, number]
+  factor: number
+  direction: 'in' | 'out'
+  /** When the next scene fades in, as transition progress from 0 to 1. By default it fades in as it grows from 45 to 80 percent of full size. */
+  fadeIn?: [number, number]
+}
+
+export const dives: Partial<Record<ChapterId, Dive>> = {
+  ch01: { anchor: [0, 0], factor: 4, direction: 'in' },
+  ch02: { anchor: [0.1, 0.1], factor: 12, direction: 'in' }, // a small spiral galaxy in the deep field
+  ch03: { anchor: [0, -0.312], factor: 30, direction: 'in' }, // the Sun, in the Orion Spur
+  ch04: { anchor: [0, 0], factor: 12, direction: 'in' }, // Rwanda, turned to face us
+  ch05: { anchor: [-0.04, -0.11], factor: 10, direction: 'in' }, // a hill top village
+  ch06: { anchor: [0, 0.13], factor: 12, direction: 'in' }, // the hill of the ingoro
+  ch07: { anchor: [0, -0.215], factor: 20, direction: 'in', fadeIn: [0.72, 0.96] }, // the ingoro doorway: the hall appears once its darkness fills the view
+  ch08: { anchor: [0, 0.02], factor: 7, direction: 'in' }, // the last frame, at the end of the hall
+  ch09: { anchor: [0, 0], factor: 3, direction: 'in' }, // into the picture
+  ch10: { anchor: [0.06, 0.08], factor: 10, direction: 'in' }, // the volcanoes on the far horizon
+  ch11: { anchor: [0, -0.02], factor: 8, direction: 'out' }, // pull back over the hills
+}
+
+/** Chapters already visible, small, at the anchor of the chapter before (galaxy, Earth, the last frame). */
+export const previewInParent: ChapterId[] = ['ch03', 'ch04', 'ch09']

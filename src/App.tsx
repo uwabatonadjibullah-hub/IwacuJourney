@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { Canvas } from '@react-three/fiber'
-import { journeySettings } from './config/journey'
+import { useTexture } from '@react-three/drei'
+import { chapters, journeySettings } from './config/journey'
 import SceneManager from './scenes/SceneManager'
-import { initScroll, getTime, journeyStore, segments } from './systems/scrollTimeline'
+import { initScroll, getTime, getLenis, journeyStore, segments, timeToScroll } from './systems/scrollTimeline'
 import { goToChapter, initChapterStops, initKeyboard, currentStopIndex } from './systems/chapterStops'
 import { useJourney } from './systems/useJourney'
 import EnterScreen from './ui/EnterScreen'
@@ -10,6 +11,10 @@ import ChapterTitle from './ui/ChapterTitle'
 import ProgressRail from './ui/ProgressRail'
 import ChapterMenu from './ui/ChapterMenu'
 import ClosingCard from './ui/ClosingCard'
+import PlaceholderBadge from './ui/PlaceholderBadge'
+
+// Chapters 2 to 4 load while the visitor reads the Enter screen.
+for (const c of chapters.slice(1, 4)) for (const src of Object.values(c.assets)) useTexture.preload(src)
 
 const isMobile = typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches
 
@@ -35,7 +40,12 @@ export default function App() {
     })
     if (import.meta.env.DEV) {
       // Test hooks for the Playwright checks. Not included in production builds.
-      Object.assign(window, { __journey: { goToChapter, getTime, state: journeyStore.get, segments, currentStopIndex } })
+      Object.assign(window, {
+        __journey: {
+          goToChapter, getTime, state: journeyStore.get, segments, currentStopIndex,
+          seek: (t: number) => getLenis()?.scrollTo(timeToScroll(t), { immediate: true, force: true }),
+        },
+      })
     }
     return () => { stopKeys(); stopStops(); stopScroll() }
   }, [])
@@ -44,6 +54,7 @@ export default function App() {
     <>
       <div className="stage" aria-hidden="true">
         <Canvas
+          flat
           dpr={[1, isMobile ? 1.5 : 2]}
           camera={{ position: [0, 0, 5], fov: 60, near: 0.1, far: 2000 }}
           gl={{ antialias: true, powerPreference: 'high-performance' }}
@@ -57,6 +68,7 @@ export default function App() {
 
       <ChapterTitle />
       <ClosingCard />
+      <PlaceholderBadge />
       <ProgressRail hidden={onEnterScreen} />
       <EnterScreen visible={onEnterScreen} onEnter={enter} onSkip={() => setMenuOpen(true)} />
       <ChapterMenu open={menuOpen} onClose={() => setMenuOpen(false)} />

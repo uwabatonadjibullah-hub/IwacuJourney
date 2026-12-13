@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "check:dashes": "node scripts/checkDashes.mjs",
     "shots": "node scripts/screenshots.mjs",
-    "check:journey": "node scripts/checkJourney.mjs"
+    "check:journey": "node scripts/checkJourney.mjs",
+    "dive": "node scripts/diveFrames.mjs"
   },
   "dependencies": {
     "@fontsource/montserrat": "^5.3.1",

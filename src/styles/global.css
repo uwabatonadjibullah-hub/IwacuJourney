@@ -288,3 +288,24 @@ button { font-family: inherit; }
   .railLabel { font-size: 12px; }
   .menuName { font-size: 16px; }
 }
+
+/* Marks chapters whose visuals are placeholders. Removed with the last placeholder in M6. */
+.placeholderBadge {
+  position: fixed;
+  top: 18px;
+  left: 20px;
+  z-index: 8;
+  margin: 0;
+  padding: 6px 10px;
+  border: 1px dashed rgba(244, 239, 230, 0.5);
+  border-radius: 4px;
+  font-weight: 600;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--quietText);
+  opacity: 0;
+  transition: opacity 0.6s ease;
+  pointer-events: none;
+}
+.placeholderBadge.isShown { opacity: 1; }

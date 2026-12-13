@@ -29,15 +29,19 @@ for (const vp of viewports) {
   await page.evaluate(() => document.fonts.ready)
   await page.waitForTimeout(1200)
   const ids = await page.evaluate(() => window.__journey.segments.map((s) => s.id))
+  const stats = []
   for (let i = 0; i < ids.length; i++) {
     await page.evaluate((i) => new Promise((r) => window.__journey.goToChapter(i, r)), i)
     await page.waitForTimeout(2600) // scrub smoothing and title fade settle
     const st = await page.evaluate(() => window.__journey.state())
+    const calls = await page.evaluate(() => window.__gl?.info.render.calls ?? -1)
+    stats.push(`${ids[i]} ${calls}`)
+    if (calls > 150) { console.log(`[${vp.name}] ${ids[i]} has ${calls} draw calls, over the budget of 150`); errors++ }
     const ok = st.index === i && st.phase === 'hold'
     if (!ok) { console.log(`[${vp.name}] stop ${ids[i]} NOT reached: ${JSON.stringify(st)}`); errors++ }
     await page.screenshot({ path: `${outDir}${vp.name}_${ids[i]}.png` })
   }
-  console.log(`[${vp.name}] ${ids.length} chapter stops captured`)
+  console.log(`[${vp.name}] ${ids.length} chapter stops captured. Draw calls per stop: ${stats.join(', ')}`)
   await page.close()
 }
 await browser.close()
