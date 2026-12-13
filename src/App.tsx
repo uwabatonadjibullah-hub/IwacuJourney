@@ -1,12 +1,44 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Canvas } from '@react-three/fiber'
-import StarField from './scenes/StarField'
+import { journeySettings } from './config/journey'
+import SceneManager from './scenes/SceneManager'
+import { initScroll, getTime, journeyStore, segments } from './systems/scrollTimeline'
+import { goToChapter, initChapterStops, initKeyboard, currentStopIndex } from './systems/chapterStops'
+import { useJourney } from './systems/useJourney'
 import EnterScreen from './ui/EnterScreen'
+import ChapterTitle from './ui/ChapterTitle'
+import ProgressRail from './ui/ProgressRail'
+import ChapterMenu from './ui/ChapterMenu'
+import ClosingCard from './ui/ClosingCard'
 
 const isMobile = typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches
 
 export default function App() {
-  const [entered, setEntered] = useState(false)
+  const track = useRef<HTMLDivElement>(null)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const menuRef = useRef(menuOpen)
+  menuRef.current = menuOpen
+  const { index, phase } = useJourney()
+  const onEnterScreen = index === 0 && phase !== 'leave'
+
+  // Enter will also unlock audio and start autoplay (M4). For now it travels to chapter 2.
+  const enter = () => goToChapter(1)
+
+  useEffect(() => {
+    if (!track.current) return
+    const stopScroll = initScroll(track.current)
+    const stopStops = initChapterStops()
+    const stopKeys = initKeyboard({
+      onEscape: () => setMenuOpen((o) => !o),
+      onEnterKey: () => { if (journeyStore.get().index === 0) enter() },
+      isMenuOpen: () => menuRef.current,
+    })
+    if (import.meta.env.DEV) {
+      // Test hooks for the Playwright checks. Not included in production builds.
+      Object.assign(window, { __journey: { goToChapter, getTime, state: journeyStore.get, segments, currentStopIndex } })
+    }
+    return () => { stopKeys(); stopStops(); stopScroll() }
+  }, [])
 
   return (
     <>
@@ -17,10 +49,17 @@ export default function App() {
           gl={{ antialias: true, powerPreference: 'high-performance' }}
         >
           <color attach="background" args={['#07080C']} />
-          <StarField count={isMobile ? 2500 : 6000} />
+          <SceneManager mobile={isMobile} />
         </Canvas>
       </div>
-      <EnterScreen visible={!entered} onEnter={() => setEntered(true)} onSkip={() => setEntered(true)} />
+
+      <div ref={track} className="scrollTrack" style={{ height: `${journeySettings.scrollTrackVh}vh` }} />
+
+      <ChapterTitle />
+      <ClosingCard />
+      <ProgressRail hidden={onEnterScreen} />
+      <EnterScreen visible={onEnterScreen} onEnter={enter} onSkip={() => setMenuOpen(true)} />
+      <ChapterMenu open={menuOpen} onClose={() => setMenuOpen(false)} />
     </>
   )
 }

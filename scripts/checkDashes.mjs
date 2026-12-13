@@ -51,7 +51,8 @@ for (const p of files.filter((f) => f.endsWith('.tsx'))) {
   const rel = relative(root, p)
   for (const m of src.matchAll(/>([^<>{}]+)</g)) {
     const t = m[1].trim()
-    if (t && !t.includes('=>') && HYPHEN.test(t)) problems.push(`jsx text: ${rel} "${t}"`)
+    const arrowOrCompare = src[m.index - 1] === '=' || /^[\w.]+\(|[<>]=?\s*\d/.test(t) || /\)\s*$/.test(t)
+    if (t && !arrowOrCompare && HYPHEN.test(t)) problems.push(`jsx text: ${rel} "${t}"`)
   }
   for (const m of src.matchAll(/\b(alt|title|aria-label|placeholder|label)=["']([^"']*)["']/g)) {
     if (HYPHEN.test(m[2])) problems.push(`visible attribute: ${rel} ${m[1]}="${m[2]}"`)

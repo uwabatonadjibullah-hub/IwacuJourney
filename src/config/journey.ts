@@ -342,3 +342,27 @@ export const colours = {
   green: '#20603D',
   earth: '#B5793F',
 }
+
+/** Scroll and timeline feel. See "Scroll and zoom architecture" in PLAN.md. */
+export const journeySettings = {
+  /** Height of the scroll track, in viewport heights. */
+  scrollTrackVh: 1200,
+  /** ScrollTrigger scrub smoothing, in seconds. Higher feels heavier. */
+  scrub: 1.2,
+  /** Milliseconds without scroll input before the page eases to the nearest stop. */
+  snapIdleMs: 220,
+  /** Seconds the snap ease takes. */
+  snapDuration: 1.1,
+  /** Shortest and longest jump when moving between chapters with keys or the rail. */
+  jumpMinDuration: 1.4,
+  jumpMaxDuration: 4.5,
+}
+
+/** Labels for interface controls. */
+export const uiText = {
+  railLabel: 'Chapters',
+  menuTitle: 'Chapters',
+  menuClose: 'Close',
+  menuHint: 'Press Escape to close',
+  placeholderBadge: 'Placeholder visual',
+}
