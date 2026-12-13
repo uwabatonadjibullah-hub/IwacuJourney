@@ -1,0 +1,122 @@
+/* Montserrat, self hosted (Hard rule 2). Files copied from Fontsource with dash free names. */
+@font-face { font-family: 'Montserrat'; font-style: normal; font-weight: 300; font-display: swap; src: url('/fonts/montserrat300.woff2') format('woff2'); }
+@font-face { font-family: 'Montserrat'; font-style: normal; font-weight: 400; font-display: swap; src: url('/fonts/montserrat400.woff2') format('woff2'); }
+@font-face { font-family: 'Montserrat'; font-style: normal; font-weight: 600; font-display: swap; src: url('/fonts/montserrat600.woff2') format('woff2'); }
+@font-face { font-family: 'Montserrat'; font-style: normal; font-weight: 800; font-display: swap; src: url('/fonts/montserrat800.woff2') format('woff2'); }
+
+:root {
+  --base: #07080C;
+  --text: #F4EFE6;
+  --quietText: rgba(244, 239, 230, 0.6);
+  --sky: #00A1DE;
+  --sun: #FAD201;
+  --green: #20603D;
+  --earth: #B5793F;
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--base);
+  color: var(--text);
+  font-family: 'Montserrat', sans-serif;
+  font-weight: 400;
+  -webkit-font-smoothing: antialiased;
+}
+
+button { font-family: inherit; }
+
+:focus-visible { outline: 2px solid var(--sky); outline-offset: 4px; }
+
+.stage { position: fixed; inset: 0; z-index: 0; }
+
+/* Enter screen */
+.enterScreen {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding: 24px;
+  background: radial-gradient(ellipse at center, rgba(7, 8, 12, 0.25) 0%, rgba(7, 8, 12, 0.85) 70%);
+  transition: opacity 1.2s ease, visibility 1.2s;
+}
+.enterScreen.isHidden { opacity: 0; visibility: hidden; pointer-events: none; }
+
+.enterInner { display: flex; flex-direction: column; align-items: center; }
+
+.chapterNumber {
+  margin: 0 0 12px;
+  font-weight: 300;
+  font-size: 14px;
+  letter-spacing: 0.2em;
+  color: var(--quietText);
+}
+
+.siteTitle {
+  margin: 0;
+  font-weight: 800;
+  font-size: 72px;
+  line-height: 1.05;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.tagline {
+  margin: 16px 0 48px;
+  font-weight: 300;
+  font-size: 18px;
+  letter-spacing: 0.12em;
+  color: var(--quietText);
+}
+
+.enterButton {
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--text);
+  border-radius: 999px;
+  padding: 16px 48px;
+  cursor: pointer;
+  transition: background 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+}
+.enterButton:hover, .enterButton:focus-visible { background: var(--sun); border-color: var(--sun); color: var(--base); }
+
+.scrollHint {
+  margin: 28px 0 0;
+  font-weight: 400;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  color: var(--quietText);
+}
+
+.skipIntro {
+  position: absolute;
+  bottom: 28px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: none;
+  border: none;
+  color: var(--quietText);
+  font-weight: 600;
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  cursor: pointer;
+  padding: 8px 12px;
+}
+.skipIntro:hover { color: var(--text); }
+
+@media (max-width: 767px) {
+  .siteTitle { font-size: 40px; }
+  .chapterNumber { font-size: 12px; }
+  .tagline { font-size: 15px; margin-bottom: 40px; }
+  .enterButton, .skipIntro { font-size: 12px; }
+}
