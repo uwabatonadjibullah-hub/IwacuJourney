@@ -130,7 +130,7 @@ button { font-family: inherit; }
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 22vh;
+  bottom: 9vh;
   text-align: center;
   padding: 0 24px;
   opacity: 0;
@@ -264,16 +264,18 @@ button { font-family: inherit; }
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   text-align: center;
-  padding: 24px;
+  /* Below the bright horizon, over the dark lakes and hills. */
+  padding: 61vh 24px 24px;
   opacity: 0;
   visibility: hidden;
   transition: opacity 1.2s ease, visibility 1.2s;
 }
 .closingCard.isShown { opacity: 1; visibility: visible; }
 .closingLine {
-  margin: 0 0 40px;
+  margin: 0 0 28px;
+  text-shadow: 0 1px 3px rgba(7, 8, 12, 0.55), 0 2px 28px rgba(7, 8, 12, 0.85);
   max-width: 16em;
   font-weight: 600;
   font-size: 40px;
