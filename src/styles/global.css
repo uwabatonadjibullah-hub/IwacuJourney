@@ -136,7 +136,7 @@ button { font-family: inherit; }
   opacity: 0;
   transform: translateY(12px);
   transition: opacity 0.9s ease, transform 0.9s ease;
-  text-shadow: 0 2px 24px rgba(7, 8, 12, 0.6);
+  text-shadow: 0 1px 3px rgba(7, 8, 12, 0.55), 0 2px 28px rgba(7, 8, 12, 0.85);
 }
 .chapterTitle.isShown { opacity: 1; transform: none; transition-delay: 0.25s; }
 .chapterHeading {

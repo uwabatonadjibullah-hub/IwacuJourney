@@ -16,8 +16,9 @@ const IGNORED = /THREE\.Clock|GPU stall|GL Driver Message/
 
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
 let errors = 0
-for (const vp of viewports) {
-  const page = await browser.newPage({ viewport: { width: vp.width, height: vp.height }, deviceScaleFactor: 1 })
+// Each stop is drawn once, on demand, after the page has settled there.
+await Promise.all(viewports.map(async (vp) => {
+  const page = await browser.newPage({ viewport: { width: vp.width, height: vp.height }, deviceScaleFactor: 1, hasTouch: vp.name === 'mobile', isMobile: vp.name === 'mobile' })
   page.on('console', (m) => {
     if ((m.type() === 'error' || m.type() === 'warning') && !IGNORED.test(m.text())) {
       console.log(`[${vp.name}] console ${m.type()}: ${m.text()}`)
@@ -25,7 +26,9 @@ for (const vp of viewports) {
     }
   })
   page.on('pageerror', (e) => { console.log(`[${vp.name}] page error: ${e.message}`); errors++ })
+  await page.addInitScript(() => { window.__hold = true })
   await page.goto(url, { waitUntil: 'networkidle' })
+  await page.waitForFunction(() => window.__world?.info.ready, null, { timeout: 90000 })
   await page.evaluate(() => document.fonts.ready)
   await page.waitForTimeout(1200)
   const ids = await page.evaluate(() => window.__journey.segments.map((s) => s.id))
@@ -34,7 +37,11 @@ for (const vp of viewports) {
     await page.evaluate((i) => new Promise((r) => window.__journey.goToChapter(i, r)), i)
     await page.waitForTimeout(2600) // scrub smoothing and title fade settle
     const st = await page.evaluate(() => window.__journey.state())
-    const calls = await page.evaluate(() => window.__gl?.info.render.calls ?? -1)
+    const calls = await page.evaluate(() => {
+      const t = window.__journey.getTime()
+      for (let k = 3; k >= 0; k--) window.__world.frame(t, t + 40 - k * 0.1, 0.4)
+      return window.__world.info.calls
+    })
     stats.push(`${ids[i]} ${calls}`)
     if (calls > 150) { console.log(`[${vp.name}] ${ids[i]} has ${calls} draw calls, over the budget of 150`); errors++ }
     const ok = st.index === i && st.phase === 'hold'
@@ -43,7 +50,7 @@ for (const vp of viewports) {
   }
   console.log(`[${vp.name}] ${ids.length} chapter stops captured. Draw calls per stop: ${stats.join(', ')}`)
   await page.close()
-}
+}))
 await browser.close()
 console.log(errors ? `${errors} problem(s)` : 'No console errors, every stop reached')
 process.exit(errors ? 1 : 0)

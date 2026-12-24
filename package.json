@@ -10,7 +10,7 @@
     "check:dashes": "node scripts/checkDashes.mjs",
     "shots": "node scripts/screenshots.mjs",
     "check:journey": "node scripts/checkJourney.mjs",
-    "dive": "node scripts/diveFrames.mjs"
+    "flight": "node scripts/flightFrames.mjs"
   },
   "dependencies": {
     "@fontsource/montserrat": "^5.3.1",

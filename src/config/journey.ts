@@ -41,6 +41,10 @@ export interface Timing {
   hold: number
   /** Seconds of zoom out of this chapter into the next. */
   leave: number
+  /** Seconds into the hold where the camera comes to rest, at the chapter's best view. */
+  rest: number
+  /** Seconds into the hold after which the chapter title clears. Shown throughout if left out. */
+  titleFor?: number
 }
 
 export interface HallwayFrame {
@@ -147,7 +151,7 @@ export const chapters: Chapter[] = [
     title: 'Enter',
     railLabel: 'Enter',
     narration: [],
-    timing: { arrive: 0, hold: 2, leave: 3 },
+    timing: { arrive: 0, hold: 2, leave: 3, rest: 0.05 },
     ambience: 'none',
     piano: false,
     placeholderColour: '#07080C',
@@ -163,14 +167,11 @@ export const chapters: Chapter[] = [
       { text: 'Before the hills, before the drums, there was light.' },
       { text: 'Light that crossed the dark for billions of years, past stars that have no names.' },
     ],
-    timing: { arrive: 3, hold: 10, leave: 4 },
+    timing: { arrive: 3, hold: 10, leave: 4, rest: 4 },
     ambience: 'space',
     piano: true,
     placeholderColour: '#0B0F2A',
-    assets: {
-      carina: '/images/chapter02Carina.webp',
-      deepField: '/images/chapter02DeepField.webp',
-    },
+    assets: {},
     placeholderFields: ['narration', 'audio', 'timing'],
   },
   {
@@ -182,11 +183,11 @@ export const chapters: Chapter[] = [
       { text: 'Among countless galaxies, one spiral turns slowly in the dark.' },
       { text: 'In one of its arms, a small yellow star keeps a blue world warm.' },
     ],
-    timing: { arrive: 3, hold: 10, leave: 4 },
+    timing: { arrive: 3, hold: 10, leave: 4, rest: 4 },
     ambience: 'space',
     piano: true,
     placeholderColour: '#1C1240',
-    assets: { milkyWay: '/images/chapter03MilkyWay.webp' },
+    assets: {},
     placeholderFields: ['narration', 'audio', 'timing'],
   },
   {
@@ -198,14 +199,14 @@ export const chapters: Chapter[] = [
       { text: 'That world is ours. As it turns, Africa rises to meet us.' },
       { text: 'Just south of the equator, in the heart of the continent, lies Rwanda.' },
     ],
-    timing: { arrive: 3, hold: 11, leave: 4 },
+    timing: { arrive: 3, hold: 11, leave: 4, rest: 9 },
     ambience: 'wind',
     piano: true,
     placeholderColour: '#0A3A66',
     assets: {
       earthDay: '/images/chapter04EarthDay.webp',
       earthNight: '/images/chapter04EarthNight.webp',
-      // PLACEHOLDER: clouds are drawn in the shader until a NASA cloud map is added.
+      clouds: '/earth/clouds.webp',
     },
     placeholderFields: ['narration', 'audio', 'timing'],
   },
@@ -218,7 +219,7 @@ export const chapters: Chapter[] = [
       { text: 'Rwanda, the land of a thousand hills.' },
       { text: 'Morning mist rests in the valleys, and every hill holds a story.' },
     ],
-    timing: { arrive: 3, hold: 10, leave: 4 },
+    timing: { arrive: 3, hold: 10, leave: 4, rest: 7 },
     ambience: 'wind',
     piano: true,
     placeholderColour: '#2E6B3A',
@@ -235,7 +236,7 @@ export const chapters: Chapter[] = [
       { text: 'Women weave uduseke, baskets of patience and meaning.' },
       { text: 'The intore dance with pride, and the ingoma speak across the hills.' },
     ],
-    timing: { arrive: 3, hold: 14, leave: 4 },
+    timing: { arrive: 3, hold: 14, leave: 4, rest: 9 },
     ambience: 'drums',
     piano: true,
     placeholderColour: '#7A3B1D',
@@ -251,7 +252,7 @@ export const chapters: Chapter[] = [
       { text: 'On a hill in Nyanza stands the ingoro, the royal palace.' },
       { text: 'Its woven walls remember the kings who lived within. Let us step inside.' },
     ],
-    timing: { arrive: 3, hold: 11, leave: 4 },
+    timing: { arrive: 3, hold: 11, leave: 4, rest: 8 },
     ambience: 'wind',
     piano: true,
     placeholderColour: '#8C6A3F',
@@ -267,7 +268,7 @@ export const chapters: Chapter[] = [
       { text: 'Walk with us through the story of a nation.' },
       ...hallwayFrames.flatMap((f) => f.narration),
     ],
-    timing: { arrive: 3, hold: 48, leave: 3 },
+    timing: { arrive: 3, hold: 48, leave: 3, rest: 4.8, titleFor: 3 },
     ambience: 'none',
     piano: true,
     placeholderColour: '#2A1E14',
@@ -281,7 +282,7 @@ export const chapters: Chapter[] = [
     title: 'Into the last frame',
     railLabel: 'Into the last frame',
     narration: [{ text: 'Through that last frame, the story opens into today.' }],
-    timing: { arrive: 2, hold: 6, leave: 3 },
+    timing: { arrive: 2, hold: 6, leave: 3, rest: 1.2 },
     ambience: 'none',
     piano: true,
     placeholderColour: '#B5793F',
@@ -298,7 +299,7 @@ export const chapters: Chapter[] = [
       { text: 'The Kigali Convention Centre, Amahoro Stadium, BK Arena.' },
       { text: 'A city built on hope and hard work.' },
     ],
-    timing: { arrive: 3, hold: 12, leave: 4 },
+    timing: { arrive: 3, hold: 12, leave: 4, rest: 0.5 },
     ambience: 'city',
     piano: true,
     placeholderColour: '#C27A2C',
@@ -314,7 +315,7 @@ export const chapters: Chapter[] = [
       { text: 'In the north, the Virunga volcanoes rise above the clouds.' },
       { text: 'In their forests live the mountain gorillas, protected by the people who share this land.' },
     ],
-    timing: { arrive: 3, hold: 12, leave: 4 },
+    timing: { arrive: 3, hold: 12, leave: 4, rest: 11.6 },
     ambience: 'forest',
     piano: true,
     placeholderColour: '#1F4A2E',
@@ -330,7 +331,7 @@ export const chapters: Chapter[] = [
       { text: 'From the stars to the hills, this is Rwanda.' },
       { text: 'Murakaza neza. Welcome.' },
     ],
-    timing: { arrive: 4, hold: 8, leave: 0 },
+    timing: { arrive: 4, hold: 8, leave: 0, rest: 7.95 },
     ambience: 'none',
     piano: true,
     placeholderColour: '#20603D',
@@ -361,8 +362,8 @@ export const journeySettings = {
   /** Seconds the snap ease takes. */
   snapDuration: 1.1,
   /** Shortest and longest jump when moving between chapters with keys or the rail. */
-  jumpMinDuration: 1.4,
-  jumpMaxDuration: 4.5,
+  jumpMinDuration: 3.4,
+  jumpMaxDuration: 7,
 }
 
 /** Labels for interface controls. */
@@ -373,35 +374,3 @@ export const uiText = {
   menuHint: 'Press Escape to close',
   placeholderBadge: 'Placeholder visual',
 }
-
-/**
- * The nested zoom. Each entry describes the move from that chapter into the next.
- * anchor: where the next scene sits inside this one, in viewport heights from the centre (x right, y up).
- * factor: how much smaller the next scene is at that spot (about 10 per chapter).
- * direction 'out' reverses the move: this chapter sits inside the next one, and the camera pulls back.
- * Scene artwork must place its doorway, galaxy, hill top and so on at the anchor.
- */
-export interface Dive {
-  anchor: [number, number]
-  factor: number
-  direction: 'in' | 'out'
-  /** When the next scene fades in, as transition progress from 0 to 1. By default it fades in as it grows from 45 to 80 percent of full size. */
-  fadeIn?: [number, number]
-}
-
-export const dives: Partial<Record<ChapterId, Dive>> = {
-  ch01: { anchor: [0, 0], factor: 4, direction: 'in' },
-  ch02: { anchor: [0.1, 0.1], factor: 12, direction: 'in' }, // a small spiral galaxy in the deep field
-  ch03: { anchor: [0, -0.312], factor: 30, direction: 'in' }, // the Sun, in the Orion Spur
-  ch04: { anchor: [0, 0], factor: 12, direction: 'in' }, // Rwanda, turned to face us
-  ch05: { anchor: [-0.04, -0.11], factor: 10, direction: 'in' }, // a hill top village
-  ch06: { anchor: [0, 0.13], factor: 12, direction: 'in' }, // the hill of the ingoro
-  ch07: { anchor: [0, -0.215], factor: 20, direction: 'in', fadeIn: [0.72, 0.96] }, // the ingoro doorway: the hall appears once its darkness fills the view
-  ch08: { anchor: [0, 0.02], factor: 7, direction: 'in' }, // the last frame, at the end of the hall
-  ch09: { anchor: [0, 0], factor: 3, direction: 'in' }, // into the picture
-  ch10: { anchor: [0.06, 0.08], factor: 10, direction: 'in' }, // the volcanoes on the far horizon
-  ch11: { anchor: [0, -0.02], factor: 8, direction: 'out' }, // pull back over the hills
-}
-
-/** Chapters already visible, small, at the anchor of the chapter before (galaxy, Earth, the last frame). */
-export const previewInParent: ChapterId[] = ['ch03', 'ch04', 'ch09']

@@ -46,31 +46,13 @@ for (const s of segments) {
 export const getTime = () => masterTimeline.time()
 
 /** Which chapter segment holds time t, and which part of it. */
-export function locate(t: number): { index: number; phase: Phase } {
+export function locate(t: number): { index: number; phase: Phase; title: boolean } {
   let index = segments.findIndex((s) => t < s.end)
   if (index === -1) index = segments.length - 1
   const s = segments[index]
   const phase: Phase = t < s.holdStart ? 'arrive' : t <= s.holdEnd ? 'hold' : 'leave'
-  return { index, phase }
-}
-
-/**
- * How far through the transition into chapter i we are, 0 to 1.
- * The transition spans the previous chapter's leave and this chapter's arrive.
- * Returns 1 once chapter i has arrived, 0 before its transition starts.
- */
-export function arrival(i: number, t: number): number {
-  if (i === 0) return 1
-  const from = segments[i - 1].holdEnd
-  const to = segments[i].holdStart
-  if (t <= from) return 0
-  if (t >= to) return 1
-  return (t - from) / (to - from)
-}
-
-/** 1 while chapter i is present, falling toward 0 as the next chapter arrives over it. */
-export function departure(i: number, t: number): number {
-  return i === segments.length - 1 ? 0 : arrival(i + 1, t)
+  const title = phase === 'hold' && t <= s.holdStart + (chapters[index].timing.titleFor ?? Infinity)
+  return { index, phase, title }
 }
 
 // Small state store for React UI: notifies only when chapter or phase changes.
@@ -79,7 +61,7 @@ const listeners = new Set<Listener>()
 let state = locate(0)
 masterTimeline.eventCallback('onUpdate', () => {
   const next = locate(masterTimeline.time())
-  if (next.index !== state.index || next.phase !== state.phase) {
+  if (next.index !== state.index || next.phase !== state.phase || next.title !== state.title) {
     state = next
     listeners.forEach((l) => l())
   }

@@ -3,7 +3,7 @@
  * and the keyboard controls. Works on scroll position, so the scrubbed
  * timeline follows with its usual weighted feel.
  */
-import { journeySettings } from '../config/journey'
+import { chapters, journeySettings } from '../config/journey'
 import { getLenis, segments, scrollToTime, timeToScroll, totalDuration } from './scrollTimeline'
 
 const easeInOutCubic = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2)
@@ -16,7 +16,7 @@ let programmatic = false
 let pendingIndex: number | null = null
 
 /** The time of chapter i's stop. */
-export const stopTime = (i: number) => Math.min(segments[i].holdStart + INSIDE, totalDuration)
+export const stopTime = (i: number) => Math.min(segments[i].holdStart + chapters[i].timing.rest, totalDuration - INSIDE)
 
 /** Index of the stop the visitor is at or heading to. */
 export function currentStopIndex(): number {
@@ -52,11 +52,16 @@ export function goToChapter(i: number, onDone?: () => void) {
   })
 }
 
-export const nextChapter = () => goToChapter(currentStopIndex() + 1)
+export const nextChapter = () => {
+  const i = currentStopIndex()
+  // Arrived but not yet at this chapter's view: go to the view before moving on.
+  const short = pendingIndex === null && scrollToTime() < stopTime(i) - 1.5
+  goToChapter(short ? i : i + 1)
+}
 export const previousChapter = () => {
   const t = scrollToTime()
   const i = currentStopIndex()
-  // Deep inside a long hold, "previous" first returns to the start of this stop.
+  // Deep inside a long hold, "previous" first returns to this stop.
   const atStop = pendingIndex !== null || t - stopTime(i) < 1.5
   goToChapter(atStop ? i - 1 : i)
 }

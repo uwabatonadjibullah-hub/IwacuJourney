@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Canvas } from '@react-three/fiber'
-import { useTexture } from '@react-three/drei'
-import { chapters, journeySettings } from './config/journey'
-import SceneManager from './scenes/SceneManager'
+import { journeySettings } from './config/journey'
+import WorldView from './world/WorldView'
 import { initScroll, getTime, getLenis, journeyStore, segments, timeToScroll } from './systems/scrollTimeline'
 import { goToChapter, initChapterStops, initKeyboard, currentStopIndex } from './systems/chapterStops'
 import { useJourney } from './systems/useJourney'
@@ -12,9 +11,6 @@ import ProgressRail from './ui/ProgressRail'
 import ChapterMenu from './ui/ChapterMenu'
 import ClosingCard from './ui/ClosingCard'
 import PlaceholderBadge from './ui/PlaceholderBadge'
-
-// Chapters 2 to 4 load while the visitor reads the Enter screen.
-for (const c of chapters.slice(1, 4)) for (const src of Object.values(c.assets)) useTexture.preload(src)
 
 const isMobile = typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches
 
@@ -56,11 +52,9 @@ export default function App() {
         <Canvas
           flat
           dpr={[1, isMobile ? 1.5 : 2]}
-          camera={{ position: [0, 0, 5], fov: 60, near: 0.1, far: 2000 }}
-          gl={{ antialias: true, powerPreference: 'high-performance' }}
+          gl={{ antialias: false, alpha: false, preserveDrawingBuffer: import.meta.env.DEV, powerPreference: 'high-performance' }}
         >
-          <color attach="background" args={['#07080C']} />
-          <SceneManager mobile={isMobile} />
+          <WorldView />
         </Canvas>
       </div>
 
