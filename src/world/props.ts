@@ -16,12 +16,21 @@ export function loadParts(): Promise<Parts> {
       if (!m.isMesh) return
       const src = m.geometry
       const g = new THREE.BufferGeometry()
-      for (const name of ['position', 'normal', 'color']) {
-        const a = src.attributes[name]
-        const arr = new Float32Array(a.count * 3)
-        for (let i = 0; i < a.count; i++) arr.set([a.getX(i), a.getY(i), a.getZ(i)], i * 3)
-        g.setAttribute(name, new THREE.BufferAttribute(arr, 3))
+      const copy = (name: string, size: number, read: (i: number, k: number) => number) => {
+        const n = src.attributes.position.count
+        const arr = new Float32Array(n * size)
+        for (let i = 0; i < n; i++) for (let k = 0; k < size; k++) arr[i * size + k] = read(i, k)
+        g.setAttribute(name, new THREE.BufferAttribute(arr, size))
       }
+      const { position, normal, color, uv } = src.attributes
+      copy('position', 3, (i, k) => position.getComponent(i, k))
+      // A point with no direction of its own faces forward: a zero here would turn the whole picture black.
+      copy('normal', 3, (i, k) => (Math.hypot(normal.getX(i), normal.getY(i), normal.getZ(i)) < 0.05 ? (k === 2 ? 1 : 0) : normal.getComponent(i, k)))
+      // Colours are stored as square roots, which keeps the dark tones smooth.
+      copy('color', 3, (i, k) => color.getComponent(i, k) ** 2)
+      // The fourth colour channel is the length of the hair, for the gorillas.
+      if (m.name.startsWith('gorilla') || o.parent?.name.startsWith('gorilla')) copy('fur', 1, (i) => color.getComponent(i, 3))
+      if (uv) copy('uv', 2, (i, k) => uv.getComponent(i, k))
       g.setIndex(src.index)
       g.applyMatrix4(m.matrixWorld)
       out[(m.name || o.parent!.name).replace(/_\d+$/, '')] = g
@@ -43,6 +52,7 @@ export class Limb {
     tmp.multiplyMatrices(root, mat(x, y, z, ry, 1, rx, rz))
     this.mesh.setMatrixAt(i, tmp)
   }
+  put(i: number, m: THREE.Matrix4) { this.mesh.setMatrixAt(i, m) }
   done() { this.mesh.instanceMatrix.needsUpdate = true }
 }
 const tmp = new THREE.Matrix4()
@@ -50,7 +60,7 @@ const tmp = new THREE.Matrix4()
 export const vertexPaint = (o: { rough?: number; wind?: number; side?: THREE.Side; metal?: number; flat?: boolean } = {}) =>
   inAir(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: o.rough ?? 0.85, metalness: o.metal ?? 0, side: o.side ?? THREE.FrontSide, flatShading: o.flat ?? false }), { wind: o.wind })
 
-function canvas(w: number, h: number, draw: (g: CanvasRenderingContext2D) => void, repeat?: [number, number]) {
+export function canvas(w: number, h: number, draw: (g: CanvasRenderingContext2D) => void, repeat?: [number, number]) {
   const c = document.createElement('canvas')
   c.width = w
   c.height = h
@@ -175,21 +185,30 @@ export function coil(profile: Array<[number, number]>, turns: number, dark: THRE
   return g
 }
 
-/** Ingoma: carved body, hide top, and the laced cords that hold it tight. */
+/** Ingoma: a tall carved body, a hide head, and close laced cords from rim to foot, as in the owner's dance video. */
 export function drumGeometry() {
-  const wood = paint(lathe([[0.17, 0], [0.19, 0.05], [0.21, 0.25], [0.29, 0.6], [0.345, 0.84], [0.34, 0.9]], 28), (x, y, z) => new THREE.Color(y > 0.8 ? '#e4d3ad' : '#5b3218').multiplyScalar(0.8 + 0.3 * Math.abs(Math.sin(Math.atan2(z, x) * 9))))
-  const top = paint(new THREE.CylinderGeometry(0.338, 0.345, 0.03, 28), '#eadcbc').translate(0, 0.905, 0)
-  const parts = [wood, top]
-  const N = 14
-  for (let i = 0; i < N * 2; i++) {
-    const a0 = (i / (N * 2)) * 6.2832
-    const a1 = ((i + 1) / (N * 2)) * 6.2832
-    const hi = new THREE.Vector3(Math.cos(a0) * 0.352, 0.82, Math.sin(a0) * 0.352)
-    const lo = new THREE.Vector3(Math.cos(a1) * 0.212, 0.2, Math.sin(a1) * 0.212)
-    if (i % 2) { const y = hi.y; const s = 0.212 / 0.352; hi.set(hi.x * s, 0.2, hi.z * s); lo.set(lo.x / s, y, lo.z / s) }
-    parts.push(paint(new THREE.TubeGeometry(new THREE.LineCurve3(hi, lo), 1, 0.009, 4), '#efe2c2'))
+  const line: Array<[number, number]> = [[0.19, 0], [0.2, 0.03], [0.215, 0.12], [0.25, 0.4], [0.272, 0.66], [0.268, 0.84], [0.262, 0.9]]
+  const at = (y: number) => { let i = 0; while (i < line.length - 2 && line[i + 1][0 + 1] < y) i++; const [a, b] = [line[i], line[i + 1]]; return a[0] + ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]) }
+  const wood = paint(lathe(line, 30), (_x, y) => new THREE.Color(y < 0.1 ? '#17110d' : '#5a3a20'))
+  const top = paint(new THREE.CylinderGeometry(0.262, 0.27, 0.035, 30), '#dccba6').translate(0, 0.912, 0)
+  const rim = paint(new THREE.TorusGeometry(0.272, 0.013, 6, 30).rotateX(Math.PI / 2).translate(0, 0.885, 0), '#6b4a2a')
+  const foot = paint(new THREE.TorusGeometry(0.222, 0.013, 6, 30).rotateX(Math.PI / 2).translate(0, 0.12, 0), '#3a2818')
+  const parts = [wood, top, rim, foot]
+  const N = 44
+  for (let i = 0; i < N; i++) {
+    const a = (i / N) * 6.2832
+    const c = new THREE.CatmullRomCurve3([0.12, 0.35, 0.6, 0.885].map((y, k) => { const b = a + (i % 2 ? 0.035 : -0.035) * (k / 3 - 0.5) * 2; const r = at(y) + 0.008; return new THREE.Vector3(Math.cos(b) * r, y, Math.sin(b) * r) }))
+    parts.push(paint(new THREE.TubeGeometry(c, 5, 0.0085, 4), ['#b98f5c', '#a67c4a', '#c9a572'][i % 3]))
   }
   return merge(parts)
+}
+/** The same part for the other side of the body. */
+export function mirror(g: THREE.BufferGeometry): THREE.BufferGeometry {
+  const q = g.clone()
+  for (const n of ['position', 'normal']) { const a = q.attributes[n]; for (let i = 0; i < a.count; i++) a.setX(i, -a.getX(i)) }
+  const ix = q.index!
+  for (let i = 0; i < ix.count; i += 3) { const a = ix.getX(i); ix.setX(i, ix.getX(i + 1)); ix.setX(i + 1, a) }
+  return q
 }
 
 // Trees: soft clusters of leaf clumps over a trunk, one geometry each.

@@ -14,6 +14,8 @@ export interface Site {
   colour: { site: string; siteBox: number[] }
   /** Metres around the origin levelled for buildings, then the distance over which hills return. */
   flat?: [number, number]
+  /** A second levelled place away from the origin, with the same two distances. */
+  pad?: { x: number; z: number; flat: number; ease: number }
   /** Extra shaping of the ground, in metres. */
   shape?: (x: number, z: number, h: number) => number
   relief: number
@@ -227,8 +229,18 @@ export class Terrain {
   fromLonLat(lon: number, lat: number): [number, number] {
     return [(lon - this.site.lon) * 111195 * this.cosLat, (this.site.lat - lat) * 111195]
   }
+  private padLevel?: number
   /** Height above the site, in metres. x is east, z is south. */
   height(x: number, z: number): number {
+    const h = this.natural(x, z)
+    const p = this.site.pad
+    if (!p) return h
+    const d = Math.hypot(x - p.x, z - p.z)
+    if (d > p.ease) return h
+    this.padLevel ??= this.natural(p.x, p.z)
+    return this.padLevel + (h - this.padLevel) * smooth(p.flat, p.ease, d)
+  }
+  private natural(x: number, z: number): number {
     const [lon, lat] = this.toLonLat(x, z)
     const s = this.site
     const r = Math.hypot(x, z)

@@ -1,14 +1,11 @@
 /** The hilltop at Nyanza: baskets, intore, ingoma, and the ingoro whose door leads into the hall. */
 import * as THREE from 'three'
 import { inAir } from './air'
-import { basketBody, basketLid, basketTexture, coil, drumGeometry, lathe, Limb, type Parts, scatter, screenTexture, strawTexture, treeKinds, vertexPaint } from './props'
+import { Dancers, headSkin, type Place } from './dancers'
+import { fence, house, INGORO_R, INGORO_Z, lining, terrace } from './palace'
+import { basketBody, basketLid, basketTexture, coil, lathe, Limb, type Parts, scatter, screenTexture, strawTexture, treeKinds, vertexPaint } from './props'
 import type { Terrain } from './terrain'
-import { clamp, fbm2, instanced, lerp, mat, merge, mobile, paint, rng, smooth } from './util'
-
-/** The ingoro stands here; its door faces south, toward the arriving camera. */
-export const INGORO_Z = -32
-export const INGORO_R = 7.6
-export const DOOR = { w: 1.5, h: 2.75 }
+import { clamp, fbm2, instanced, lerp, mat, merge, mobile, paint, rng } from './util'
 
 const std = (o: THREE.MeshStandardMaterialParameters, wind = 0) => inAir(new THREE.MeshStandardMaterial(o), { wind })
 
@@ -20,8 +17,7 @@ export class Village {
   private limbs: Record<string, Limb> = {}
   private weave: THREE.Mesh
   private fire: THREE.PointLight
-  private dancers: Array<[number, number, number]> = []
-  private drummers: Array<[number, number, number]> = []
+  private troupe!: Dancers
   private weavers: Array<[number, number, number]> = [[-3.0, 24.6, 1.15], [-3.5, 22.3, 0.75], [3.3, 23.4, -1.0]]
 
   constructor(t: Terrain, parts: Parts) {
@@ -86,126 +82,38 @@ export class Village {
   }
 
   private palace() {
-    const g = this.group
-    const [zc, R] = [INGORO_Z, INGORO_R]
-    const H = 9.4
-    // Beehive outline of the royal house.
-    const prof = (u: number): [number, number] => {
-      const a = u * Math.PI * 0.5
-      return [R * Math.pow(Math.cos(a), 0.82), H * Math.pow(Math.sin(a), 0.92) + (u > 0.93 ? (u - 0.93) * 9 : 0)]
+    const zc = INGORO_Z
+    const h = house({ inside: this.inside })
+    h.position.z = zc
+    this.group.add(h, terrace(zc + INGORO_R + 0.9))
+    // Two smaller houses in the back court.
+    for (const k of [-1, 1]) {
+      const q = house({ seed: 3 + k, detail: 0.5 })
+      q.scale.setScalar(0.52)
+      q.position.set(k * 13.5, 0, zc - 15)
+      q.rotation.y = -k * 0.3
+      this.outside.add(q)
     }
-    const pts: THREE.Vector2[] = []
-    for (let i = 0; i <= 40; i++) { const [x, y] = prof(i / 40); pts.push(new THREE.Vector2(Math.max(0.02, x), y)) }
-    // Leave an opening for the door: the wall is a lathe with a gap, closed above the door by the porch.
-    const half = Math.asin((DOOR.w * 0.5 + 0.35) / R)
-    const doorTop = 3.1
-    const cut = (geo: THREE.BufferGeometry) => {
-      const q = geo.toNonIndexed()
-      const p = q.attributes.position
-      const keep: number[] = []
-      for (let i = 0; i < p.count; i += 3) {
-        const cx = (p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 3
-        const cy = (p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3
-        const cz = (p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / 3
-        const front = cz > 0 && Math.abs(cx) < DOOR.w * 0.5 + 0.3 && cy < doorTop
-        const back = cz < 0 && Math.abs(cx) < 2.0 && cy < 3.9
-        if (!front && !back) keep.push(i, i + 1, i + 2)
-      }
-      const out = new THREE.BufferGeometry()
-      for (const n of ['position', 'normal', 'uv']) {
-        const a = q.attributes[n]
-        const arr = new Float32Array(keep.length * a.itemSize)
-        keep.forEach((k, j) => { for (let c = 0; c < a.itemSize; c++) arr[j * a.itemSize + c] = a.array[k * a.itemSize + c] })
-        out.setAttribute(n, new THREE.BufferAttribute(arr, a.itemSize))
-      }
-      return out
-    }
-    void half
-    const dome = new THREE.Mesh(cut(new THREE.LatheGeometry(pts, 160)), std({ map: strawTexture([26, 5]), roughness: 1 }))
-    dome.position.z = zc
-    dome.castShadow = dome.receiveShadow = true
-    g.add(dome)
-    // Thatch: thousands of straw blades lying down the curve.
-    const blade = new THREE.BufferGeometry()
-    blade.setAttribute('position', new THREE.Float32BufferAttribute([-0.028, 0, 0, 0.028, 0, 0, 0.02, -0.55, 0.06, -0.028, 0, 0, 0.02, -0.55, 0.06, -0.02, -0.55, 0.06, -0.02, -0.55, 0.06, 0.02, -0.55, 0.06, 0, -1.05, 0.02], 3))
-    blade.setAttribute('normal', new THREE.Float32BufferAttribute(Array.from({ length: 9 }, () => [0, 0.35, 0.94]).flat(), 3))
-    const mats: THREE.Matrix4[] = []
-    const cols: THREE.Color[] = []
-    const r = rng(8)
-    const N = mobile ? 7000 : 20000
-    for (let i = 0; i < N; i++) {
-      const u = 1 - Math.pow(r(), 0.7)
-      const [x0, y0] = prof(u)
-      const [x1, y1] = prof(Math.min(1, u + 0.01))
-      const a = r() * 6.2832
-      const tilt = Math.atan2(x0 - x1, y1 - y0)
-      const x = Math.sin(a) * (x0 + 0.05)
-      const z = Math.cos(a) * (x0 + 0.05)
-      if (z > 0 && Math.abs(x) < DOOR.w * 0.5 + 0.45 && y0 < doorTop + 1.0) continue
-      if (z < 0 && Math.abs(x) < 2.6 && y0 < 5) continue
-      if (y0 < 0.35) continue
-      mats.push(mat(x, y0 + 0.06, z + zc, a, [1, 0.7 + r() * 0.6, 1], -tilt * 0.94 - 0.06 - r() * 0.1, (r() - 0.5) * 0.3))
-      const ring = Math.sin(y0 * 5.2) * 0.12
-      cols.push(new THREE.Color('#c9a365').multiplyScalar(0.42 + ring + 0.6 * r()))
-    }
-    const thatch = instanced(blade, std({ roughness: 1, side: THREE.DoubleSide }), mats, cols)
-    thatch.castShadow = false
-    thatch.receiveShadow = true
-    g.add(thatch)
-    // Woven bands around the house, and the finial spears.
-    const band = (y: number, k: number, c: string) => paint(new THREE.TorusGeometry(k, 0.09, 6, 90).rotateX(Math.PI / 2).translate(0, y, 0), c)
-    const rAt = (y: number) => { for (let i = 0; i <= 200; i++) { const [x, yy] = prof(i / 200); if (yy >= y) return x } return 0 }
-    const bands = [4.6, 6.1, 7.4, 8.4].map((y) => band(y, rAt(y) + 0.12, '#7a5128'))
-    bands.push(paint(new THREE.ConeGeometry(0.2, 1.5, 8).translate(0, H + 1.0, 0), '#5a3a1c'), paint(new THREE.SphereGeometry(0.24, 12, 8).translate(0, H + 0.42, 0), '#8a5f30'))
-    const trims = new THREE.Mesh(merge(bands), vertexPaint())
-    trims.position.z = zc
-    trims.castShadow = true
-    g.add(trims)
-    // The porch: a thatched brow on posts over the doorway.
-    const zf = zc + R
-    const brow: THREE.BufferGeometry[] = []
-    const arch = (rad: number, tube: number, z: number, c: string) => {
-      const curve = new THREE.CatmullRomCurve3([-1, -0.86, -0.5, 0, 0.5, 0.86, 1].map((k) => new THREE.Vector3(k * rad, k === -1 || k === 1 ? 0 : 1.35 + Math.sqrt(1 - k * k) * (DOOR.h - 1.05), 0)), false, 'centripetal')
-      return paint(new THREE.TubeGeometry(curve, 40, tube, 8).translate(0, 0, z), c)
-    }
-    for (let i = 0; i < 7; i++) brow.push(arch(DOOR.w * 0.5 + 0.12 + i * 0.075, 0.085, zf + 0.5 - i * 0.16, ['#4a2d14', '#c79d59', '#1d130c', '#c79d59', '#8f3a1e', '#c79d59', '#4a2d14'][i]))
-    const door = new THREE.Mesh(merge(brow), vertexPaint())
-    door.castShadow = door.receiveShadow = true
-    g.add(door)
-    const hood = new THREE.Mesh(new THREE.CylinderGeometry(2.0, 1.25, 2.3, 40, 6, true, -Math.PI / 2, Math.PI).rotateX(-Math.PI / 2).translate(0, 1.85, zf - 0.65), std({ map: strawTexture([5, 2], [205, 160, 92]), side: THREE.DoubleSide, roughness: 1 }))
-    hood.scale.set(1, 1, 1)
-    hood.castShadow = true
-    g.add(hood)
-    const hoodBlades = instanced(blade, std({ roughness: 1, side: THREE.DoubleSide }), Array.from({ length: 1500 }, () => {
-      const a = (r() - 0.5) * 3.0
-      const d = r()
-      const rad = lerp(1.32, 2.05, d)
-      return mat(Math.sin(a) * rad, 1.85 + Math.cos(a) * rad, zf + 0.5 - d * 2.2, 0, [1, 0.5 + r() * 0.3, 1], -1.35, 0).multiply(mat(0, 0, 0, 0, 1, 0, 0))
-    }), Array.from({ length: 1500 }, () => new THREE.Color('#d6ab66').multiplyScalar(0.5 + 0.6 * r())))
-    g.add(hoodBlades)
-
     // Inside: woven walls, tall partition screens, a hearth, then the way on into the hall.
-    const inner = new THREE.Mesh(cut(new THREE.LatheGeometry(pts.map((p) => new THREE.Vector2(p.x * 0.965, p.y * 0.965)), 96)), std({ map: strawTexture([20, 6], [150, 104, 56]), side: THREE.BackSide, roughness: 1 }))
+    const inner = new THREE.Mesh(lining(), std({ map: strawTexture([20, 6], [150, 104, 56]), side: THREE.DoubleSide, roughness: 1 }))
     inner.position.z = zc
     this.inside.add(inner)
-    const floor = new THREE.Mesh(new THREE.CircleGeometry(R, 48).rotateX(-Math.PI / 2).translate(0, 0.075, zc), std({ map: strawTexture([5, 5], [176, 132, 74]), roughness: 1 }))
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(INGORO_R - 0.3, 48).rotateX(-Math.PI / 2).translate(0, 0.21, zc), std({ map: strawTexture([5, 5], [176, 132, 74]), roughness: 1 }))
     floor.receiveShadow = true
     this.inside.add(floor)
-    const scr = screenTexture([3, 1.6])
-    const sm = std({ map: scr, side: THREE.DoubleSide, roughness: 0.9 })
+    const sm = std({ map: screenTexture([3, 1.6]), side: THREE.DoubleSide, roughness: 0.9 })
     for (const s of [-1, 1]) {
-      const w = new THREE.Mesh(new THREE.CylinderGeometry(4.6, 4.6, 3.7, 40, 1, true, s > 0 ? 0.52 : Math.PI - 0.95 + Math.PI - 0.0, 1.0).translate(0, 1.9, zc), sm)
-      this.inside.add(w)
-      const posts = merge([0, 1, 2].map((i) => paint(new THREE.CylinderGeometry(0.13, 0.17, 7.6 - i * 0.3, 10).translate(s * (2.5 + i * 0.35), 3.7, zc + 3 - i * 2.9), '#4b2f18')))
+      this.inside.add(new THREE.Mesh(new THREE.CylinderGeometry(4.6, 4.6, 3.3, 40, 1, true, s > 0 ? 0.52 : Math.PI - 0.95 + Math.PI, 1.0).translate(0, 1.8, zc), sm))
+      const posts = merge([0, 1, 2].map((i) => paint(new THREE.CylinderGeometry(0.13, 0.17, 5.2, 10).translate(s * (2.5 + i * 0.2), 2.6, zc + 3 - i * 2.9), '#4b2f18')))
       this.inside.add(new THREE.Mesh(posts, vertexPaint()))
     }
-    const stones = merge(Array.from({ length: 9 }, (_, i) => paint(new THREE.DodecahedronGeometry(0.17, 0).translate(1.6 + Math.cos(i * 0.7) * 0.6, 0.15, zc + 1.5 + Math.sin(i * 0.7) * 0.6), '#3a332e')))
+    const stones = merge(Array.from({ length: 9 }, (_, i) => paint(new THREE.DodecahedronGeometry(0.17, 0).translate(1.6 + Math.cos(i * 0.7) * 0.6, 0.28, zc + 1.5 + Math.sin(i * 0.7) * 0.6), '#3a332e')))
     this.inside.add(new THREE.Mesh(stones, vertexPaint({ flat: true })))
     // Shade at the back of the room until the hall beyond is in view.
-    const shade = new THREE.Mesh(new THREE.PlaneGeometry(5, 5).translate(0, 2, zc - R + 0.6), new THREE.MeshBasicMaterial({ color: '#120a06' }))
+    const shade = new THREE.Mesh(new THREE.PlaneGeometry(4.8, 4.4).translate(0, 2.1, zc - INGORO_R + 1.0), new THREE.MeshBasicMaterial({ color: '#120a06' }))
     shade.name = 'shade'
     this.inside.add(shade)
-    const flame = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.8, 9, 5).translate(1.6, 0.5, zc + 1.5), new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 1.9, 0.5) }))
+    const flame = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.8, 9, 5).translate(1.6, 0.62, zc + 1.5), new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 1.9, 0.5) }))
     flame.name = 'flame'
     this.inside.add(flame)
   }
@@ -231,40 +139,33 @@ export class Village {
   }
 
   private people(p: Parts) {
-    // Two lines of intore with an aisle between them, drummers fanned out before the ingoro.
-    for (let i = 0; i < 7; i++) for (const s of [-1, 1]) this.dancers.push([s * (1.75 + (i % 2) * 1.35), 13.5 - i * 2.35, s * -0.45])
-    for (const s of [-1, 1]) for (let i = 0; i < 3; i++) this.dancers.push([s * (4.9 + i * 0.5), 9 - i * 4.2, s * -0.7])
-    for (let i = 0; i < 4; i++) for (const s of [-1, 1]) this.drummers.push([s * (2.5 + i * 1.35), -11.4 - i * 1.0 + (i % 2) * 0.4, s * -(0.35 + i * 0.1)])
+    // Women and men dance together in the front rows, the intore behind them, and the drums before the ingoro.
+    const who: Place[] = []
+    for (const s of [-1, 1]) {
+      for (let i = 0; i < 3; i++) {
+        const z = 13 - i * 3.3
+        const pair: Array<'woman' | 'man'> = (i + (s > 0 ? 1 : 0)) % 2 ? ['man', 'woman'] : ['woman', 'man']
+        pair.forEach((kind, k) => who.push({ kind, x: s * (2.15 + k * 2.1 + (i % 2) * 0.35), z: z - k * 0.7, face: s * -(0.2 + k * 0.12) }))
+      }
+      for (let i = 0; i < 4; i++) for (let k = 0; k < 2; k++) who.push({ kind: 'intore', x: s * (2.2 + k * 2.2 + (i % 2) * 0.5), z: 2.6 - i * 2.8 - k * 0.6, face: s * -(0.22 + k * 0.12) })
+      for (let i = 0; i < 4; i++) who.push({ kind: 'drummer', x: s * (2.7 + i * 1.45), z: -12.4 - i * 1.0 + (i % 2) * 0.4, face: s * -(0.3 + i * 0.1) })
+    }
+    this.troupe = new Dancers(who, p, 0.06)
+    this.outside.add(this.troupe.group)
     const m = vertexPaint({ rough: 0.72 })
-    const m2 = vertexPaint({ rough: 0.8, side: THREE.DoubleSide })
-    const add = (k: string, geo: string, n  : number, mt = m) => { this.limbs[k] = new Limb(p[geo], mt, n); this.outside.add(this.limbs[k].mesh) }
-    const D = this.dancers.length
-    const U = this.drummers.length
     const W = this.weavers.length
-    add('dBody', 'dancerBody', D); add('dHead', 'dancerHead', D, m2); add('dLeg', 'dancerLeg', D * 2); add('dSpear', 'armSpear', D); add('dShield', 'armShield', D)
-    add('uBody', 'drummerBodyA', U); add('uHead', 'drummerHead', U); add('uArm', 'drummerArm', U * 2)
-    add('wBody', 'weaverBody', W); add('wHead', 'weaverHead', W); add('wL', 'weaverArmL', W); add('wR', 'weaverArmR', W)
-    const drums = instanced(drumGeometry(), vertexPaint({ rough: 0.6 }), this.drummers.map(([x, z, a]) => mat(x + Math.sin(a) * 0.62, 0.06, z + Math.cos(a) * 0.62, a)))
-    drums.castShadow = drums.receiveShadow = true
-    this.outside.add(drums)
+    const add = (k: string, geo: string, mt: THREE.Material = m) => { this.limbs[k] = new Limb(p[geo], mt, W); this.outside.add(this.limbs[k].mesh) }
+    add('wBody', 'weaverBody'); add('wHead', 'headWoman', headSkin()); add('wL', 'weaverArmL'); add('wR', 'weaverArmR')
   }
 
   private fence() {
-    const g = paint(new THREE.CylinderGeometry(0.035, 0.05, 2.1, 5).translate(0, 1.0, 0), '#b08a52')
-    const mats: THREE.Matrix4[] = []
-    const cols: THREE.Color[] = []
-    const r = rng(17)
-    for (let i = 0; i < 1500; i++) {
-      const a = (i / 1500) * 6.2832
-      const x = Math.sin(a) * 24
-      const z = Math.cos(a) * 27 - 8
-      if ((z > 12 && Math.abs(x) < 7) || (z < 0 && Math.abs(x) < 8)) continue
-      mats.push(mat(x, 0, z, 0, [1, 0.9 + r() * 0.25, 1], (r() - 0.5) * 0.08, (r() - 0.5) * 0.08))
-      cols.push(new THREE.Color().setScalar(0.6 + 0.6 * r()))
-    }
-    const f = instanced(g, vertexPaint(), mats, cols)
-    f.castShadow = f.receiveShadow = true
-    this.outside.add(f)
+    // High reed screens join the sides of the house, hold the yard, and close the court behind.
+    const z = INGORO_Z
+    const side = (s: number): Array<Array<[number, number]>> => [
+      [[s * 7.1, z + 2.6], [s * 13, z + 6], [s * 20, z + 14], [s * 24, z + 28], [s * 23, z + 42], [s * 17, z + 52], [s * 9.5, z + 56]],
+      [[s * 7.1, z - 2.6], [s * 15, z - 5], [s * 21, z - 11], [s * 21, z - 20], [s * 13, z - 25], [s * 4, z - 26]],
+    ]
+    this.outside.add(fence([...side(1), ...side(-1)]))
   }
 
   /** Homesteads on the hills around. */
@@ -284,34 +185,8 @@ export class Village {
 
   update(time: number, t: number, weaveAmount: number) {
     const L = this.limbs
-    const beat = time * 2.05 // drum strokes per second
     const root = new THREE.Matrix4()
-    this.dancers.forEach(([x, z, a], i) => {
-      const ph = beat * Math.PI + (i % 2 ? 0 : Math.PI)
-      const s = Math.sin(ph)
-      const hop = Math.abs(Math.sin(ph)) ** 0.8
-      const big = smooth(0.2, 0.9, Math.sin(time * 0.52 + i * 0.35))
-      const turn = a + Math.sin(time * 0.7 + i) * 0.28
-      root.copy(mat(x + Math.sin(time * 0.6 + i) * 0.18, 0.02 + hop * (0.07 + 0.2 * big), z, turn, 1.03, 0.06 + 0.07 * s, 0.05 * Math.cos(ph)))
-      L.dBody.set(i, root, 0, 0, 0)
-      const wind = time * 2.05 * Math.PI * 0.5 + i * 0.4
-      L.dHead.set(i, root, 0, 1.52, 0, 0.2 * Math.sin(wind * 2) + 0.12, 0.55 * Math.sin(wind), 0.22 * Math.cos(wind))
-      L.dLeg.set(i * 2, root, 0.09, 0.92, 0, -0.15 - 0.85 * Math.max(0, s), 0, -0.06)
-      L.dLeg.set(i * 2 + 1, root, -0.09, 0.92, 0, -0.15 - 0.85 * Math.max(0, -s), 0, 0.06)
-      L.dSpear.set(i, root, 0.2, 1.41, 0, -0.5 - 0.5 * big - 0.22 * s)
-      L.dShield.set(i, root, -0.2, 1.41, 0, -0.35 - 0.3 * hop - 0.6 * big, 0.2 * s, 0)
-    })
-    this.drummers.forEach(([x, z, a], i) => {
-      const lead = i % 3 === 0 ? 2 : 1
-      const ph = beat * Math.PI * lead + i * 0.12
-      const s = Math.sin(ph)
-      root.copy(mat(x, 0.02, z, a, 1.02, 0.03 + 0.03 * Math.abs(s), 0.03 * Math.sin(ph * 0.5)))
-      L.uBody.set(i, root, 0, 0, 0)
-      L.uHead.set(i, root, 0, 1.52, 0, 0.12 + 0.08 * s, 0.25 * Math.sin(time * 0.8 + i), 0.06 * s)
-      const lift = (q: number) => 0.38 - 1.45 * Math.pow(clamp(q), 0.75)
-      L.uArm.set(i * 2, root, 0.19, 1.41, 0, lift(s), -0.3, 0)
-      L.uArm.set(i * 2 + 1, root, -0.19, 1.41, 0, lift(-s), 0.3, 0)
-    })
+    if (t < 110) this.troupe.update(time)
     this.weavers.forEach(([x, z, a], i) => {
       const s = Math.sin(time * 2.2 + i * 2)
       root.copy(mat(x, 0.08, z, a, 1.05, 0.05, 0.02 * s))

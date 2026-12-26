@@ -5,6 +5,7 @@
 import * as THREE from 'three'
 import { hallwayFrames } from '../config/journey'
 import { inAir } from './air'
+import { headSkin } from './dancers'
 import { basketTexture, drumGeometry, type Parts, screenTexture, strawTexture, vertexPaint } from './props'
 import { clamp, fbm2, instanced, lerp, mat, merge, paint, type Raster, smooth, track } from './util'
 
@@ -259,7 +260,7 @@ export class Hall {
     const hut = (s = 1) => merge([paint(new THREE.CylinderGeometry(0.05, 0.052, 0.05, 12).translate(0, 0.025, 0), '#9a643a'), paint(new THREE.SphereGeometry(0.066, 14, 8, 0, 6.3, 0, 1.6).scale(1, 1.15, 1).translate(0, 0.04, 0), '#c59a55')]).scale(s, s, s)
     const crowd = (at: Array<[number, number, number]>, h: (x: number, z: number) => number, size: number, arms = 0) => {
       const bodies = instanced(parts.drummerBodyA, m, at.map(([x, z, a]) => mat(x, h(x, z), z, a, size)))
-      const heads = instanced(parts.drummerHead, m, at.map(([x, z, a]) => mat(x, h(x, z), z, a, size).multiply(mat(0, 1.52, 0))))
+      const heads = instanced(parts.headMan, headSkin(), at.map(([x, z, a]) => mat(x, h(x, z), z, a, size).multiply(mat(0, 1.52, 0))))
       g.add(bodies, heads)
       const n = at.length * 2
       const am = new THREE.InstancedMesh(parts.weaverArmR, m, n)

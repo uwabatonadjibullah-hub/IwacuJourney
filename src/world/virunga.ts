@@ -1,19 +1,18 @@
 /** The Virunga forest: hagenia, bamboo, ferns and mist on the real slope between Karisimbi and Bisoke, and a gorilla family. */
 import * as THREE from 'three'
-import { Limb, type Parts, scatter, treeKinds, vertexPaint } from './props'
+import { type Ape, Gorillas } from './gorillas'
+import { type Parts, scatter, treeKinds } from './props'
 import type { Terrain } from './terrain'
-import { lerp, mat, mobile } from './util'
+import { lerp, merge, mobile, paint, rng } from './util'
 
 /** The clearing, and the way the camera comes in: from the south east, looking north west to Bisoke. */
 export const VIEW = new THREE.Vector2(-0.76, -0.65).normalize()
 
 export class Virunga {
   group = new THREE.Group()
-  private limbs: Record<string, Limb> = {}
-  private sitters: Array<[number, number, number, number]>
-  private h: (x: number, z: number) => number
+  private family: Gorillas
   constructor(t: Terrain, p: Parts) {
-    const h = (this.h = (x: number, z: number) => t.height(x, z))
+    const h = (x: number, z: number) => t.height(x, z)
     // Along the view line the forest stands back, so there is a way through.
     const aisle = (x: number, z: number) => {
       const along = x * VIEW.x + z * VIEW.y
@@ -33,45 +32,54 @@ export class Virunga {
       scatter(treeKinds.hageniaFar(), 800 * k, 40, ring(55, 560), h, [1.0, 1.9], 0.008),
       scatter(treeKinds.bamboo(), 420 * k, 42, ring(9, 260), h, [0.8, 1.4], 0.02),
       scatter(treeKinds.figFar(), 2700 * k, 43, ring(260, 3800), h, [1.0, 2.0], 0.004),
-      scatter(treeKinds.fern(), 4200 * k, 44, (r) => { const a = r() * 6.28; const d = lerp(2.6, 80, r() ** 1.7); const x = Math.cos(a) * d; const z = Math.sin(a) * d; const s = Math.abs(-x * VIEW.y + z * VIEW.x); return s < 1.6 && x * VIEW.x + z * VIEW.y < 3 ? null : Math.hypot(x, z) < 5.6 ? null : [x, z] }, h, [0.45, 1.05], 0.05),
+      scatter(treeKinds.fern(), 2900 * k, 44, (r) => { const a = r() * 6.28; const d = lerp(2.6, 80, r() ** 1.7); const x = Math.cos(a) * d; const z = Math.sin(a) * d; const s = Math.abs(-x * VIEW.y + z * VIEW.x); return s < 1.6 && x * VIEW.x + z * VIEW.y < 3 ? null : Math.hypot(x, z) < 5.6 ? null : [x, z] }, h, [0.45, 1.05], 0.05),
       scatter(treeKinds.grass(), 7000 * k, 45, (r) => { const a = r() * 6.28; const d = 26 * Math.sqrt(r()); return [Math.cos(a) * d, Math.sin(a) * d] }, h, [0.35, 0.8], 0.3),
     )
+    this.group.add(scatter(broadleaf(), 4200 * k, 46, (r) => { const a = r() * 6.28; const d = lerp(1.6, 34, r() ** 1.4); const x = Math.cos(a) * d; const z = Math.sin(a) * d; const s = Math.abs(-x * VIEW.y + z * VIEW.x); const al = x * VIEW.x + z * VIEW.y; return (s < 2.1 && al < 0.6) || (al < 3 && al > 0.2 && s < 4.4) || (d < 14 && r() < 0.45) ? null : [x, z] }, h, [0.4, 0.95], 0.06))
     const fill = new THREE.PointLight('#ffe9c8', 18, 16, 1.5)
     fill.position.set(-VIEW.x * 5.5, h(-VIEW.x * 5.5, -VIEW.y * 5.5) + 4.2, -VIEW.y * 5.5)
     this.group.add(fill)
     // x, z, facing, size. The silverback sits in the middle of his family.
     const f = Math.atan2(-VIEW.x, -VIEW.y)
     const at = (along: number, side: number): [number, number] => [VIEW.x * along - VIEW.y * side, VIEW.y * along + VIEW.x * side]
-    this.sitters = [[...at(1.0, 0.2), f + 0.12, 1.12], [...at(2.6, -2.5), f - 0.5, 0.86], [...at(2.0, 2.7), f + 0.7, 0.8], [...at(0.1, 1.65), f + 0.3, 0.44], [...at(-0.3, -1.5), f - 0.2, 0.38]] as Array<[number, number, number, number]>
-    const m = vertexPaint({ rough: 0.95 })
-    const add = (n: string, geo: string, c: number) => { this.limbs[n] = new Limb(p[geo], m, c); this.group.add(this.limbs[n].mesh) }
-    add('sit', 'gorillaSit', this.sitters.length); add('arm', 'gorillaArm', this.sitters.length); add('head', 'gorillaHead', this.sitters.length + 1)
-    add('walk', 'gorillaWalk', 1); add('fore', 'gorillaFore', 2); add('hind', 'gorillaHind', 2)
+    const ape = (along: number, side: number, turn: number, size: number, more: Partial<Ape>): Ape => { const [x, z] = at(along, side); return { pose: 'sit', x, z, face: f + turn, look: f, size, ...more } }
+    const across = Math.atan2(-VIEW.y, VIEW.x)
+    this.family = new Gorillas([
+      ape(1.0, -0.75, 0.95, 1.16, { pose: 'stand', silver: true }),
+      ape(1.9, 1.35, -0.15, 1.08, { silver: true }),
+      ape(2.9, -2.9, 0.5, 0.86, { eating: true }),
+      ape(0.35, 1.95, -0.5, 0.46, {}),
+      ape(0.2, 0.75, -0.9, 0.42, { pose: 'stand' }),
+      ape(3.2, 3.5, -0.6, 0.84, { eating: true }),
+      // One young adult crosses behind.
+      ape(6.2, 0, 0, 0.9, { pose: 'stand', walk: (time) => { const w = ((time * 0.045) % 1) * 15 - 7.5; const [x, z] = at(6.2, w); return { x, z, face: across, stride: time * 2.4 } } }),
+    ], p, h)
+    this.group.add(this.family.group)
   }
-  update(time: number, t: number) {
-    const L = this.limbs
-    this.sitters.forEach(([x, z, a, s], i) => {
-      const breath = Math.sin(time * 1.15 + i * 1.9)
-      const root = mat(x, this.h(x, z) - 0.05, z, a, [s * (1 + 0.012 * breath), s * (1 + 0.008 * breath), s * (1 + 0.02 * breath)], 0.02 * breath, 0.02 * Math.sin(time * 0.3 + i))
-      L.sit.set(i, root, 0, 0, 0)
-      const chew = Math.max(0, Math.sin(time * 0.5 + i * 1.3))
-      L.arm.set(i, root, 0.45, 1.08, 0.04, 0.12 - 0.75 * chew ** 2, -0.15 - 0.25 * chew, 0)
-      // Now and then they look up, straight at you.
-      const look = Math.sin(time * 0.33 + i * 2.1)
-      L.head.set(i, root, 0, 1.36, 0.13, 0.16 - 0.14 * look + 0.02 * Math.sin(time * 5 + i), 0.5 * Math.sin(time * 0.21 + i * 1.7) * (1 - Math.max(0, look)), 0)
-    })
-    // One young adult crosses behind.
-    const along = 6.2
-    const w = ((time * 0.045 + t * 0.03) % 1) * 15 - 7.5
-    const x = VIEW.x * along - VIEW.y * w
-    const z = VIEW.y * along + VIEW.x * w
-    const dir = Math.atan2(-VIEW.y, VIEW.x)
-    const g = time * 3.1
-    const root = mat(x, this.h(x, z) + 0.02 * Math.abs(Math.sin(g)), z, dir, 0.92, 0, 0.02 * Math.sin(g))
-    L.walk.set(0, root, 0, 0, 0)
-    L.head.set(this.sitters.length, root, 0, 1.02, 0.86, 0.1, 0.4 * Math.sin(time * 0.3), 0)
-    L.fore.set(0, root, 0.24, 0.98, 0.45, 0.42 * Math.sin(g)); L.fore.set(1, root, -0.24, 0.98, 0.45, -0.42 * Math.sin(g))
-    L.hind.set(0, root, 0.2, 0.72, -0.42, -0.4 * Math.sin(g)); L.hind.set(1, root, -0.2, 0.72, -0.42, 0.4 * Math.sin(g))
-    for (const k in L) L[k].done()
+  update(time: number) { this.family.update(time) }
+}
+
+/** Broad leaved undergrowth: the thick green the family sits in. */
+function broadleaf() {
+  const parts: THREE.BufferGeometry[] = []
+  const r = rng(12)
+  for (let i = 0; i < 8; i++) {
+    const L = 0.34 + r() * 0.3
+    const leaf = new THREE.PlaneGeometry(1, 1, 2, 4).translate(0, 0.5, 0)
+    const q = leaf.attributes.position
+    const rise = 0.5 + r() * 0.75
+    for (let k = 0; k < q.count; k++) {
+      const v = q.getY(k)
+      const w = Math.sin(Math.min(1, v * 0.96 + 0.05) * Math.PI) ** 0.75 * 0.46
+      const u = q.getX(k) * 2
+      q.setXYZ(k, u * w * L * 0.8, 0.12 + v * L * rise - v * v * L * 0.55 + Math.abs(u) * w * 0.12, 0.05 + v * L * 1.05)
+    }
+    leaf.rotateY(i * 2.4 + r())
+    leaf.computeVertexNormals()
+    const nn = leaf.attributes.normal
+    for (let k = 0; k < nn.count; k++) if (Math.hypot(nn.getX(k), nn.getY(k), nn.getZ(k)) < 0.05) nn.setXYZ(k, 0, 1, 0)
+    const c = new THREE.Color(['#2c4c1a', '#3a5e22', '#214316', '#4a6c28'][i % 4])
+    parts.push(paint(leaf, (_x, y) => c.clone().multiplyScalar(0.45 + 1.1 * y)))
   }
+  return merge(parts)
 }

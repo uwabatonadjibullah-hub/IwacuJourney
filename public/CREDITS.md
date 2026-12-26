@@ -21,7 +21,7 @@ NASA asks that its material is credited and not used to imply endorsement.
 
 ## 3D models
 
-models/figures.glb and every building, tree, basket and drum are original to this project, shaped in code. They are stand ins and are to be reviewed for cultural accuracy or replaced before launch.
+The Convention Centre, Amahoro Stadium, BK Arena, the ingoro, the dancers and the gorillas were modelled by eye from reference photos and videos supplied by the owner; none of those references are included here. models/figures.glb and every building, tree, basket and drum are original to this project, shaped in code. They are stand ins and are to be reviewed for cultural accuracy or replaced before launch.
 
 ## Video and audio
 

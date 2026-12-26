@@ -5,7 +5,7 @@ import { FullScreenQuad, Pass } from 'three/examples/jsm/postprocessing/Pass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 import { air, EARTH_R, makeSky } from './air'
 import { Hall, QUIET } from './hall'
-import { Kigali } from './kigali'
+import { Kigali, PARK } from './kigali'
 import { bank, galaxyGaze, hallToKigali, kigaliPose, KIGALI_SITE, linkStages, nyanzaPose, NYANZA_SITE, PORTAL_CROSS, type Pose, spaceDistance, spaceRoll, STAGE_SWAP, sunEast, sunHeight, virungaPose, VIRUNGA_SITE } from './path'
 import { loadParts, type Parts } from './props'
 import { makePuffs, type Puff } from './puffs'
@@ -128,7 +128,7 @@ export class World {
     this.hall = new Hall(parts, rs.rwanda)
     this.hallScene.add(this.hall.group)
     await breathe()
-    const kg = new Terrain({ ...KIGALI_SITE, rasters: [rs.rwanda, rs.kigali], colour: { site: '/earth/kigaliColour.webp', siteBox: BOX.kigali }, flat: [170, 420], relief: 1.25, cover: 1 })
+    const kg = new Terrain({ ...KIGALI_SITE, rasters: [rs.rwanda, rs.kigali], colour: { site: '/earth/kigaliColour.webp', siteBox: BOX.kigali }, flat: [335, 620], pad: PARK, relief: 1.25, cover: 1 })
     await breathe()
     this.kigali = this.stage(kg, 260)
     this.city = new Kigali(kg)
@@ -238,7 +238,7 @@ export class World {
     if (pose.stage === 'nyanza' && t < 118) this.village?.update(time, t, smooth(75, 90, t) * 0.9 + 0.08 + 0.02 * Math.sin(time * 0.4))
     if (t > 106 && t < 176) this.hall?.update(time, t)
     if (t > 154 && t < STAGE_SWAP) this.city?.update(time)
-    if (t > 203 && t < 219) this.forest?.update(time, t)
+    if (t > 203 && t < 219) this.forest?.update(time)
     this.composer.render(dt)
     this.info.stage = pose.stage
     this.info.alt = a
@@ -383,15 +383,15 @@ export class World {
         cam.updateMatrixWorld()
       }
       const alt = Math.max(1, cam.position.y)
-      this.dress(s, sunset(t, 0), alt, 1.15, 22)
+      this.dress(s, sunset(t, 0), alt, lerp(0.75, 1.15, smooth(194, 199, t)), lerp(11.5, 22, smooth(194, 199, t)))
       s.sun.target.position.set(lerp(0, 1450, smooth(184, 188, t)), 20, 0)
       s.sun.target.updateMatrixWorld()
       this.city!.group.visible = alt < 9000
       s.clouds!.material.uniforms.uNear.value = 60
       s.sun.castShadow = t < 196
-      air.uMistCol.value.multiply(new THREE.Color(1.5, 0.98, 0.62))
+      air.uMistCol.value.multiply(new THREE.Color(1.3, 0.92, 0.7))
       air.uMistSun.value.multiply(new THREE.Color(1.5, 1.05, 0.6))
-      air.uMistK.value = 0.00020 * (1 - smooth(1500, 9000, alt))
+      air.uMistK.value = 0.00013 * (1 - smooth(1500, 9000, alt))
       air.uMistTop.value = -60
       air.uMistFall.value = 70
       r.render(s.scene, cam)
@@ -470,10 +470,13 @@ export class World {
   }
 }
 
-/** Sunrise over Kigali, ahead of the camera; full morning light in the forest; then dawn once more from high above. */
+/** Evening light over Kigali, from behind and to the left of the camera; full morning light in the forest; then dawn once more from high above. */
 function sunset(t: number, _k: number) {
   const h = lerp(lerp(lerp(0.12, 0.3, smooth(194, 206, t)), 0.85, smooth(207, 210, t)), 0.13, smooth(214, 224, t))
-  return new THREE.Vector3(0.93, h, lerp(-0.36, 0.25, smooth(198, 206, t)) - 0.75 * smooth(214, 225, t))
+  // From the west north west over the city, round to the east for the morning in the forest.
+  const k = smooth(195, 205, t)
+  if (k < 1) { const a = lerp(-2.42, 0.26, k); return new THREE.Vector3(Math.cos(a), lerp(0.15, h, k), Math.sin(a)) }
+  return new THREE.Vector3(0.93, h, 0.25 - 0.75 * smooth(214, 225, t))
 }
 const exposure = track([[0, 1.0], [38.6, 1.0], [40.6, 0.34], [44, 0.17], [53, 0.185], [58, 0.38], [70, 0.46], [78, 0.44], [106, 0.44], [111, 0.75], [115, 1.0], [160, 1.0], [168, 0.56], [172, 0.54], [178, 0.6], [196, 0.56], [200, 0.42], [206, 0.44], [209.5, 0.66], [212, 0.7], [214.5, 0.55], [220, 0.44], [228, 0.6]])
 const bloomAmount = track([[0, 0.75], [22, 0.6], [38, 0.7], [41, 0.2], [44, 0.1], [57, 0.12], [106, 0.12], [114, 0.35], [146, 0.3], [170, 0.4], [180, 0.22], [206, 0.18], [228, 0.35]])
