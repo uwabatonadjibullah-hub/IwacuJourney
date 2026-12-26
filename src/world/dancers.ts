@@ -150,7 +150,7 @@ export class Dancers {
   }
 
   update(time: number) {
-    const beat = time * 1.95 * Math.PI // one stamp each half turn
+    const beat = time * 2.05 * Math.PI // one stamp each half turn, at the tempo of the recorded drums
     this.who.forEach((w, i) => {
       const seed = i * 2.399
       const still = w.kind === 'drummer'

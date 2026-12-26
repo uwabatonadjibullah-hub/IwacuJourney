@@ -35,7 +35,17 @@ await Promise.all(viewports.map(async (vp) => {
   const stats = []
   for (let i = 0; i < ids.length; i++) {
     await page.evaluate((i) => new Promise((r) => window.__journey.goToChapter(i, r)), i)
-    await page.waitForTimeout(2600) // scrub smoothing and title fade settle
+    // Wait for the picture to come to rest, however slowly this machine draws, then for the title to fade in.
+    await page.evaluate(async () => {
+      let last = -1
+      for (let n = 0, still = 0; n < 60 && still < 3; n++) {
+        await new Promise((r) => setTimeout(() => requestAnimationFrame(r), 250))
+        const t = window.__journey.getTime()
+        still = Math.abs(t - last) < 0.005 ? still + 1 : 0
+        last = t
+      }
+    })
+    await page.waitForTimeout(1200)
     const st = await page.evaluate(() => window.__journey.state())
     const calls = await page.evaluate(() => {
       const t = window.__journey.getTime()

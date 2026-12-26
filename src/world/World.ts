@@ -5,6 +5,7 @@ import { FullScreenQuad, Pass } from 'three/examples/jsm/postprocessing/Pass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 import { air, EARTH_R, makeSky } from './air'
 import { Hall, QUIET } from './hall'
+import { drumPosition } from '../systems/audioDirector'
 import { Kigali, PARK } from './kigali'
 import { bank, galaxyGaze, hallToKigali, kigaliPose, KIGALI_SITE, linkStages, nyanzaPose, NYANZA_SITE, PORTAL_CROSS, type Pose, spaceDistance, spaceRoll, STAGE_SWAP, sunEast, sunHeight, virungaPose, VIRUNGA_SITE } from './path'
 import { loadParts, type Parts } from './props'
@@ -184,8 +185,30 @@ export class World {
   private poseNow!: Pose
   private spaceQ = new THREE.Quaternion()
   private t = 0
+  private drumShift = 0
   private hallQ = new THREE.Quaternion()
   private hallPos = new THREE.Vector3()
+
+  private poseAt(t: number): Pose {
+    if (t < PORTAL_CROSS || !this.kigali) return this.nyanza ? nyanzaPose(t, this.nyanza.terrain.ground, (x, z) => this.nyanza!.terrain.height(x, z)) : { stage: 'nyanza', pos: new THREE.Vector3(0, 6e11, 0), quat: new THREE.Quaternion(), alt: 6e11 }
+    if (t < STAGE_SWAP) return kigaliPose(t, nyanzaPose(t, this.nyanza!.terrain.ground, () => 0).quat)
+    return virungaPose(t)
+  }
+
+  /**
+   * How fast the flight feels at time t, per second of timeline: how quickly the view turns, plus how quickly
+   * the camera closes on what is around it. Read by scripts/measurePace.mjs and scripts/checkAudio.mjs.
+   */
+  flow(t: number): number {
+    const d = 0.05
+    if (t < 38) return (Math.abs(galaxyGaze(t + d) - galaxyGaze(t)) * 0.8 + Math.abs(spaceRoll(t + d) - spaceRoll(t)) * 0.5 + Math.abs(Math.log(spaceDistance(t + d) / spaceDistance(t)))) / d
+    const a = this.poseAt(t)
+    const b = this.poseAt(t + d)
+    if (a.stage !== b.stage) return this.flow(t - 2 * d)
+    // The nearest scenery: the ground from the air, the crowd in the village, the walls in the hall.
+    const near = a.stage === 'nyanza' ? (t < 116 ? THREE.MathUtils.lerp(Math.max(a.alt, 8), 7, THREE.MathUtils.smoothstep(t, 73, 77)) : 3.6) : a.stage === 'kigali' ? Math.max(a.alt * 0.9, 40) : Math.max(a.alt, 6)
+    return (a.quat.angleTo(b.quat) + a.pos.distanceTo(b.pos) / near) / d
+  }
 
   /** Moves everything to timeline time t. `time` is the wall clock, `dt` the seconds since the last frame. */
   frame(t: number, time: number, dt: number) {
@@ -198,10 +221,7 @@ export class World {
     this.lastT = t
     this.parallax.lerp(this.pointer, clamp(dt * 2.2))
 
-    let pose: Pose
-    if (t < PORTAL_CROSS || !this.kigali) pose = this.nyanza ? nyanzaPose(t, this.nyanza.terrain.ground, (x, z) => this.nyanza!.terrain.height(x, z)) : { stage: 'nyanza', pos: new THREE.Vector3(0, 6e11, 0), quat: new THREE.Quaternion(), alt: 6e11 }
-    else if (t < STAGE_SWAP) pose = kigaliPose(t, nyanzaPose(t, this.nyanza!.terrain.ground, () => 0).quat)
-    else pose = virungaPose(t)
+    const pose = this.poseAt(t)
     // The camera breathes, so the world is never frozen. It holds perfectly still for frame 6.
     const still = smooth(QUIET[0] - 1.5, QUIET[0], t) * (1 - smooth(QUIET[1], QUIET[1] + 1.5, t))
     const live = 1 - still
@@ -235,7 +255,14 @@ export class World {
     this.camera.updateMatrixWorld()
     if (t > 108 && t < 178) { this.hallPos.copy(pose.pos); this.hallQ.copy(pose.quat) }
 
-    if (pose.stage === 'nyanza' && t < 118) this.village?.update(time, t, smooth(75, 90, t) * 0.9 + 0.08 + 0.02 * Math.sin(time * 0.4))
+    // The drummers keep to the drums that are heard: their strokes repeat every two beats.
+    const heardAt = drumPosition()
+    if (heardAt !== null) {
+      const pair = 2 / 2.05
+      const off = (((heardAt - time - this.drumShift) % pair) + pair * 1.5) % pair - pair / 2
+      this.drumShift += off * clamp(dt * 3)
+    }
+    if (pose.stage === 'nyanza' && t < 118) this.village?.update(time + this.drumShift, t, smooth(75, 90, t) * 0.9 + 0.08 + 0.02 * Math.sin(time * 0.4))
     if (t > 106 && t < 176) this.hall?.update(time, t)
     if (t > 154 && t < STAGE_SWAP) this.city?.update(time)
     if (t > 203 && t < 219) this.forest?.update(time)

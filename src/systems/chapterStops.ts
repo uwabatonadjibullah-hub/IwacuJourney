@@ -1,10 +1,10 @@
 /**
- * Chapter stops: easing to rest at each hold, jumping between chapters,
- * and the keyboard controls. Works on scroll position, so the scrubbed
- * timeline follows with its usual weighted feel.
+ * Chapter stops: settling into a hold when the visitor pauses close to one, jumping between chapters,
+ * and the keyboard controls. Between stops the picture stays where the visitor left it.
  */
 import { chapters, journeySettings } from '../config/journey'
-import { getLenis, segments, scrollToTime, timeToScroll, totalDuration } from './scrollTimeline'
+import { feltAt } from './pace'
+import { getDrive, getLenis, segments, scrollToTime, setDrive, timeToScroll, totalDuration } from './scrollTimeline'
 
 const easeInOutCubic = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2)
 const easeOutCubic = (x: number) => 1 - Math.pow(1 - x, 3)
@@ -17,6 +17,12 @@ let pendingIndex: number | null = null
 
 /** The time of chapter i's stop. */
 export const stopTime = (i: number) => Math.min(segments[i].holdStart + chapters[i].timing.rest, totalDuration - INSIDE)
+
+/** Forgets any jump under way, when autoplay takes over. */
+export function cancelTravel() {
+  programmatic = false
+  pendingIndex = null
+}
 
 /** Index of the stop the visitor is at or heading to. */
 export function currentStopIndex(): number {
@@ -33,11 +39,11 @@ export function goToChapter(i: number, onDone?: () => void) {
   const index = Math.max(0, Math.min(segments.length - 1, i))
   const from = scrollToTime()
   const to = stopTime(index)
-  const span = Math.abs(to - from) / totalDuration
   const duration = Math.min(
     journeySettings.jumpMaxDuration,
-    Math.max(journeySettings.jumpMinDuration, journeySettings.jumpMinDuration + span * 10),
+    Math.max(journeySettings.jumpMinDuration, Math.abs(feltAt(to) - feltAt(from)) / journeySettings.jumpSpeed),
   )
+  setDrive('travel')
   programmatic = true
   pendingIndex = index
   lenis.scrollTo(timeToScroll(to), {
@@ -47,6 +53,7 @@ export function goToChapter(i: number, onDone?: () => void) {
     onComplete: () => {
       programmatic = false
       pendingIndex = null
+      setDrive('wheel')
       onDone?.()
     },
   })
@@ -66,36 +73,35 @@ export const previousChapter = () => {
   goToChapter(atStop ? i - 1 : i)
 }
 
-/** Where to rest if scrolling stops at time t: t itself inside a hold, else the nearest hold edge. */
+/** Where to settle if scrolling stops at time t: the edge of a hold, but only when it is close by. */
 function restingTime(t: number): number | null {
   let best: number | null = null
-  let bestDistance = Infinity
+  let nearest = journeySettings.settleWithin
   for (const s of segments) {
     if (t >= s.holdStart && t <= s.holdEnd) return null
-    const edges = [s.holdStart + INSIDE, Math.max(s.holdStart + INSIDE, s.holdEnd - INSIDE)]
-    for (const e of edges) {
-      const d = Math.abs(e - t)
-      if (d < bestDistance) { bestDistance = d; best = e }
+    for (const e of [s.holdStart + INSIDE, Math.max(s.holdStart + INSIDE, s.holdEnd - INSIDE)]) {
+      const d = Math.abs(feltAt(e) - feltAt(t))
+      if (d < nearest) { nearest = d; best = e }
     }
   }
   return best
 }
 
-/** Eases the page to the nearest stop when scroll input pauses between stops. */
+/** Settles the page into a stop when scroll input pauses just short of it, or just past it. */
 export function initChapterStops(): () => void {
   const lenis = getLenis()
   if (!lenis) return () => {}
   let timer = 0
   const off = lenis.on('scroll', () => {
-    if (programmatic) return
+    if (programmatic || getDrive() === 'auto') return
     window.clearTimeout(timer)
     timer = window.setTimeout(() => {
-      if (programmatic) return
+      if (programmatic || getDrive() === 'auto') return
       const target = restingTime(scrollToTime())
       if (target === null) return
       programmatic = true
       lenis.scrollTo(timeToScroll(target), {
-        duration: journeySettings.snapDuration,
+        duration: 0.6 + Math.abs(feltAt(target) - feltAt(scrollToTime())) / 1.5,
         easing: easeOutCubic,
         onComplete: () => { programmatic = false },
       })
@@ -103,7 +109,7 @@ export function initChapterStops(): () => void {
   })
   // Fresh input cancels a snap in progress, so the visitor always stays in control.
   const cancel = () => {
-    if (programmatic && pendingIndex === null) programmatic = false
+    if (programmatic) { programmatic = false; pendingIndex = null; setDrive('wheel') }
   }
   window.addEventListener('wheel', cancel, { passive: true })
   window.addEventListener('touchstart', cancel, { passive: true })
