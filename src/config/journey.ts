@@ -96,7 +96,7 @@ export const hallwayFrames: HallwayFrame[] = [
   {
     id: 'frame02',
     title: 'The royal court and the ingoro',
-    narration: [{ text: 'At the ingoro, the Mwami held court, surrounded by advisers, poets and drummers.' }],
+    narration: [{ text: 'At court, the king and the queen mother ruled among advisers, poets and drummers.' }],
     placeholder: true,
   },
   {
@@ -250,7 +250,7 @@ export const chapters: Chapter[] = [
     railLabel: 'The ingoro',
     narration: [
       { text: 'On a hill in Nyanza stands the ingoro, the royal palace.' },
-      { text: 'Its woven walls remember the kings who lived within. Let us step inside.' },
+      { text: 'For centuries the royal court moved from hill to hill. Here, at Nyanza, it came to rest. Let us step inside.' },
     ],
     timing: { arrive: 3, hold: 11, leave: 4, rest: 8 },
     ambience: 'wind',
