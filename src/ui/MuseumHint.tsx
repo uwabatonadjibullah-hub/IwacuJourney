@@ -1,0 +1,49 @@
+import { useEffect, useState, useSyncExternalStore } from 'react'
+import { chapters, uiText } from '../config/journey'
+import { SILENCE } from '../systems/beats'
+import { museumStore, nearestExhibit, openExhibit, stories } from '../systems/museum'
+import { getTime } from '../systems/scrollTimeline'
+import { useJourney } from '../systems/useJourney'
+
+const touch = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches
+
+/** In the hall: says that the frames can be opened, and offers the list of all of them. Hidden for frame 6. */
+export default function MuseumHint({ hidden }: { hidden: boolean }) {
+  const { index, phase } = useJourney()
+  const { open } = useSyncExternalStore(museumStore.subscribe, museumStore.get)
+  const [listing, setListing] = useState(false)
+  const [silent, setSilent] = useState(false)
+  const inside = chapters[index].id === 'ch08' && phase === 'hold'
+  const visible = inside && open < 0 && !hidden && !silent
+
+  useEffect(() => {
+    if (!inside) { setListing(false); return }
+    const look = window.setInterval(() => { const t = getTime(); setSilent(t > SILENCE[0] && t < SILENCE[1]) }, 200)
+    return () => window.clearInterval(look)
+  }, [inside])
+  useEffect(() => { if (!visible) setListing(false) }, [visible])
+
+  return (
+    <>
+      <div className={visible ? 'museumHint' : 'museumHint isHidden'}>
+        <p>{touch ? uiText.museumHintTouch : uiText.museumHint}</p>
+        <button type="button" className="museumNear" onClick={() => openExhibit(nearestExhibit())}>{uiText.museumRead}</button>
+        <button type="button" aria-expanded={listing} onClick={() => setListing(!listing)}>{uiText.museumAll}</button>
+      </div>
+      {listing && (
+        <nav className="museumIndex" aria-label={uiText.museumIndex} data-lenis-prevent>
+          <ol>
+            {stories.map((f, i) => (
+              <li key={f.id}>
+                <button type="button" onClick={() => { setListing(false); openExhibit(i) }}>
+                  <span>{f.title}</span>
+                  {f.date && f.id !== 'frame06' && <small>{f.date}</small>}
+                </button>
+              </li>
+            ))}
+          </ol>
+        </nav>
+      )}
+    </>
+  )
+}

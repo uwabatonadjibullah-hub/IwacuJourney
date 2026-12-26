@@ -11,6 +11,7 @@
     "shots": "node scripts/screenshots.mjs",
     "check:journey": "node scripts/checkJourney.mjs",
     "flight": "node scripts/flightFrames.mjs",
+    "check:museum": "node scripts/checkMuseum.mjs",
     "check:audio": "node scripts/checkAudio.mjs",
     "pace": "node scripts/measurePace.mjs",
     "cues": "node --experimental-strip-types --no-warnings scripts/alignNarration.mjs"

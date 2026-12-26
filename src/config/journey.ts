@@ -424,4 +424,13 @@ export const uiText = {
   captionsOff: 'Hide captions',
   transcript: 'Read the full story',
   transcriptBack: 'Back to chapters',
+  museumHint: 'Click a frame to read its story',
+  museumHintTouch: 'Tap a frame to read its story',
+  museumRead: 'Read the nearest frame',
+  museumAll: 'All frames',
+  museumIndex: 'Every frame in the museum',
+  museumClose: 'Close this frame',
+  museumPrevious: 'Previous',
+  museumNext: 'Next',
+  museumOf: 'of',
 }

@@ -4,8 +4,9 @@
  */
 import * as THREE from 'three'
 import { EARTH_R } from './air'
-import { frameTime, frameZ, PORTAL } from './hall'
+import { exhibits, frameTime, frameZ, PORTAL } from './hall'
 import { clamp, lerp, smooth, track } from './util'
+import { hallwayFrames } from '../config/journey'
 
 /** Distance to the Sun in the space stage. */
 export const spaceDistance = (() => {
@@ -118,6 +119,38 @@ export function hallPoint(t: number, out = new THREE.Vector3()) {
 }
 export function hallToKigali(p: THREE.Vector3) {
   return p.clone().sub(new THREE.Vector3(PORTAL.x, PORTAL.y, PORTAL.z)).multiplyScalar(GROW).applyQuaternion(TURN).add(OPEN)
+}
+
+/** The moment in the walk when each exhibit is close by. */
+export const exhibitTime = exhibits.map((e) => {
+  if (e.kind === 'portal') return 162
+  if (e.kind === 'window') return frameTime[hallwayFrames.findIndex((f) => f.id === e.id)]
+  let a = 116
+  let b = 164
+  for (let k = 0; k < 30; k++) { const m = (a + b) / 2; if (hallZ(m) > e.at.z + 3) a = m; else b = m }
+  return a
+})
+/** How the page is laid out while a frame is open: how much of the picture is left for the frame, and where. */
+export interface Room { fov: number; aspect: number; below: number; beside: number }
+/** Straight in front of an exhibit, set so that it fills the free part of the screen. */
+export function exhibitPose(i: number, room: Room, pos: THREE.Vector3, quat: THREE.Quaternion) {
+  const e = exhibits[i]
+  if (e.quiet && e.kind === 'window') {
+    // Frame 6 is read from where the visitor already stands. Nothing moves.
+    const at = nyanzaPose(exhibitTime[i], 0, () => 0)
+    pos.copy(at.pos)
+    quat.copy(at.quat)
+    return
+  }
+  const tan = Math.tan((room.fov * Math.PI) / 360)
+  const free = { w: 1 - room.beside, h: 1 - room.below }
+  const d = Math.max(e.h / (2 * tan * free.h * 0.8), e.w / (2 * tan * room.aspect * free.w * 0.88))
+  const n = pa.set(Math.sin(e.turn), 0, Math.cos(e.turn))
+  const right = pb.set(Math.cos(e.turn), 0, -Math.sin(e.turn))
+  pos.copy(e.at).addScaledVector(n, d).addScaledVector(right, room.beside * tan * room.aspect * d)
+  // A little room is kept at the top for the buttons.
+  pos.y = Math.max(0.35, pos.y - (room.below - (room.below ? 0.05 : 0)) * tan * d)
+  quat.setFromAxisAngle(UP, e.turn)
 }
 
 const UP = new THREE.Vector3(0, 1, 0)

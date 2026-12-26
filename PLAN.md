@@ -138,6 +138,14 @@ recorded.
 8.  A nation looking forward (this is the last frame, the one we dive
     into)
 
+**The museum (added later).** Between the eight great windows hang 27
+pictures. A click or tap on any of them, or on a window, opens it: the
+camera steps in front of it and its story drops down below. Words,
+sources and picture credits live in src/config/museum.ts, all drafts for
+the owner to approve; licences are in public/CREDITS.md. Frame 6 and its
+neighbours open plainly, without movement or music. Check it with
+npm run check:museum.
+
 **Frame 6 treatment.** The piano stops, the hallway light dims, the
 frame shows a single still image or plain text with no animation, and
 the camera holds there for a few seconds before moving on. No effects,

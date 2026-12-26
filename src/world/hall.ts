@@ -4,66 +4,145 @@
  */
 import * as THREE from 'three'
 import { hallwayFrames } from '../config/journey'
+import { wallFrames } from '../config/museum'
+import atlas from '../config/museumAtlas.json'
 import { inAir } from './air'
 import { headSkin } from './dancers'
 import { basketTexture, drumGeometry, type Parts, screenTexture, strawTexture, vertexPaint } from './props'
-import { clamp, fbm2, instanced, lerp, mat, merge, paint, type Raster, smooth, track } from './util'
+import { clamp, fbm2, instanced, lerp, loadColour, mat, merge, paint, type Raster, smooth, track } from './util'
 
-export const HALL = { start: -37.5, end: -114, half: 4.3, height: 5.1 }
+/** Distance between one great window and the next. The pictures on the walls hang in between. */
+const SPACING = 13
+const FIRST = -54
+export const HALL = { start: -37.5, end: FIRST - 6 * SPACING - 14.5, half: 4.3, height: 5.1 }
 export const PORTAL = { x: 0, y: 2.45, z: HALL.end, w: 4.6, h: 2.9 }
-export const frameZ = (i: number) => -47.5 - i * 9
+export const frameZ = (i: number) => FIRST - i * SPACING
 /** When the camera stands before each frame, in timeline seconds. */
 export const frameTime = [120.8, 126.4, 132, 137.6, 143, 149, 156]
 /** The light in the hall. It lowers and stays still for frame 6. */
 export const hallLight = track([[112, 0.7], [116, 1], [144.6, 1], [146.8, 0.13], [151.6, 0.13], [154.4, 1], [176, 1]])
 export const QUIET: [number, number] = [146.8, 151.6]
 
+/** Something in the hall that can be opened and read: a picture on the wall or one of the great windows. */
+export interface Exhibit {
+  id: string
+  kind: 'wall' | 'window' | 'portal'
+  /** The middle of what should be seen, the way it faces, and its size. */
+  at: THREE.Vector3
+  turn: number
+  w: number
+  h: number
+  /** What a click may land on: a little larger, with the plaque. */
+  hit: { y: number; w: number; h: number }
+  quiet: boolean
+}
+type Cell = { u: number; v: number; w: number; h: number; ratio: number }
+const cells = atlas.cells as Record<string, Cell>
+const LEAN = 0.45
+/** Distance between two ribs of the roof, and how far beyond a great window the first picture hangs: between ribs. */
+const RIB = SPACING / 6
+const HANG = 3.5
+/** Where the pictures hang in each stretch of wall: side (seen from the last window) and distance on from it. */
+const hang = (n: number, last: number): Array<[number, number]> => {
+  if (last < 0) return [5, 4, 3, 2].map((k) => [k % 2 ? 1 : -1, FIRST + SPACING - HANG - (4 - k) * RIB])
+  const s = last % 2 ? 1 : -1
+  return Array.from({ length: n }, (_, k) => [k % 2 ? s : -s, frameZ(last) - HANG - k * RIB])
+}
+const PICTURE_Y = 2.32
+/** Width and height of a picture on the wall, from its shape. All are about the same area. */
+const pictureSize = (ratio: number): [number, number] => {
+  const h = Math.min(1.45, Math.sqrt(1.85 / ratio), 1.95 / ratio)
+  return [h * ratio, h]
+}
+const walls: Exhibit[] = []
+for (let g = 0; g <= 7; g++) {
+  const list = wallFrames.filter((f) => f.after === g)
+  hang(list.length, g - 1).slice(0, list.length).forEach(([s, z], k) => {
+    const f = list[k]
+    const [w, h] = pictureSize(cells[f.id]?.ratio ?? 1.4)
+    walls.push({ id: f.id, kind: 'wall', at: new THREE.Vector3(s * (HALL.half - 0.5), PICTURE_Y, z), turn: -s * (Math.PI / 2 - LEAN), w: w + 0.3, h: h + 0.3, hit: { y: -0.3, w: Math.max(w, 1.3) + 0.4, h: h + 1.1 }, quiet: !!f.quiet })
+  })
+}
+const windows: Exhibit[] = hallwayFrames.map((f, i) => {
+  if (f.portal) return { id: f.id, kind: 'portal', at: new THREE.Vector3(PORTAL.x, PORTAL.y, PORTAL.z), turn: 0, w: PORTAL.w + 1, h: PORTAL.h + 1, hit: { y: 0, w: PORTAL.w + 1.3, h: PORTAL.h + 1.3 }, quiet: false }
+  const s = i % 2 ? 1 : -1
+  return { id: f.id, kind: 'window', at: new THREE.Vector3(s * 2.4, 2.12, frameZ(i)), turn: -s * 0.72, w: 3.25, h: 2.4, hit: { y: -0.15, w: 3.4, h: 2.9 }, quiet: !!f.quiet }
+})
+/** Everything that opens, in the order the visitor meets it. */
+export const exhibits: Exhibit[] = [...walls, ...windows].sort((a, b) => b.at.z - a.at.z)
+
 const std = (o: THREE.MeshStandardMaterialParameters) => inAir(new THREE.MeshStandardMaterial(o))
 const box = (w: number, h: number, d: number, x: number, y: number, z: number, c: string) => paint(new THREE.BoxGeometry(w, h, d).translate(x, y, z), c)
 
-function plaque(title: string, date: string | undefined, big: boolean) {
+const fontsReady = () => Promise.all([document.fonts.load('600 40px Montserrat'), document.fonts.load('400 40px Montserrat')])
+/** A title and a date in a box, with the small mark that says there is more to read. */
+function lettering(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, title: string, date: string | undefined, o: { size: number; quiet?: boolean; bg: string }) {
+  g.fillStyle = o.bg
+  g.fillRect(x, y, w, h)
+  g.fillStyle = '#F4EFE6'
+  g.textAlign = 'center'
+  g.textBaseline = 'middle'
+  let size = o.size
+  let lines: string[] = []
+  const room = w * 0.8
+  for (;;) {
+    g.font = `600 ${size}px Montserrat, sans-serif`
+    lines = ['']
+    for (const word of title.split(' ')) {
+      const next = lines[lines.length - 1] ? `${lines[lines.length - 1]} ${word}` : word
+      if (g.measureText(next).width > room && lines[lines.length - 1]) lines.push(word)
+      else lines[lines.length - 1] = next
+    }
+    if (lines.length <= 2 || size < o.size * 0.5) break
+    size -= 2
+  }
+  const extra = date ? 1 : 0
+  const lh = size * 1.25
+  const y0 = y + h / 2 - ((lines.length - 1 + extra * 0.8) * lh) / 2
+  lines.forEach((l, i) => g.fillText(l, x + w / 2, y0 + i * lh))
+  if (extra) {
+    g.font = `400 ${Math.round(size * 0.72)}px Montserrat, sans-serif`
+    g.fillStyle = 'rgba(244,239,230,0.7)'
+    g.fillText(date!, x + w / 2, y0 + lines.length * lh * 0.97)
+  }
+  // The mark: an arrow pointing down, where the words will open.
+  const r = w * 0.022
+  const cx = x + w * 0.945
+  const cy = y + h / 2
+  g.strokeStyle = o.quiet ? 'rgba(244,239,230,0.55)' : '#FAD201'
+  g.lineWidth = r * 0.34
+  g.lineCap = g.lineJoin = 'round'
+  g.beginPath()
+  g.moveTo(cx - r, cy - r * 0.5)
+  g.lineTo(cx, cy + r * 0.5)
+  g.lineTo(cx + r, cy - r * 0.5)
+  g.stroke()
+}
+function lettered(w: number, h: number, draw: (g: CanvasRenderingContext2D) => void) {
   const c = document.createElement('canvas')
-  c.width = 1024
-  c.height = big ? 700 : 200
+  c.width = w
+  c.height = h
   const g = c.getContext('2d')!
   const t = new THREE.CanvasTexture(c)
   t.colorSpace = THREE.SRGBColorSpace
   t.anisotropy = 8
-  const draw = () => {
-    g.fillStyle = big ? '#0b0a0a' : '#1a120c'
-    g.fillRect(0, 0, c.width, c.height)
-    g.fillStyle = '#F4EFE6'
-    g.textAlign = 'center'
-    g.textBaseline = 'middle'
-    let size = big ? 74 : 54
-    const words = title.split(' ')
-    let lines: string[] = []
-    for (;;) {
-      g.font = `600 ${size}px Montserrat, sans-serif`
-      lines = ['']
-      for (const w of words) {
-        const next = lines[lines.length - 1] ? `${lines[lines.length - 1]} ${w}` : w
-        if (g.measureText(next).width > 900 && lines[lines.length - 1]) lines.push(w)
-        else lines[lines.length - 1] = next
-      }
-      if (lines.length <= 2 || size < 34) break
-      size -= 4
-    }
-    const extra = date && !big ? 1 : 0
-    const lh = size * 1.25
-    const y0 = c.height / 2 - ((lines.length - 1 + extra * 0.8) * lh) / 2
-    lines.forEach((l, i) => g.fillText(l, 512, y0 + i * lh))
-    if (extra) {
-      g.font = `400 ${Math.round(size * 0.72)}px Montserrat, sans-serif`
-      g.fillStyle = 'rgba(244,239,230,0.7)'
-      g.fillText(date!, 512, y0 + lines.length * lh * 0.97)
-    }
-    t.needsUpdate = true
-  }
-  draw()
-  void Promise.all([document.fonts.load('600 40px Montserrat'), document.fonts.load('400 40px Montserrat')]).then(draw)
+  draw(g)
+  void fontsReady().then(() => { draw(g); t.needsUpdate = true })
   return t
 }
+const plaque = (title: string, date: string | undefined, big: boolean) => big
+  ? lettered(1024, 700, (g) => {
+      lettering(g, 0, 0, 1024, 700, title, undefined, { size: 74, bg: '#0b0a0a', quiet: true })
+      // On the stone the mark sits below the words.
+      g.fillStyle = '#0b0a0a'
+      g.fillRect(900, 280, 124, 140)
+      g.beginPath()
+      g.moveTo(490, 560)
+      g.lineTo(512, 582)
+      g.lineTo(534, 560)
+      g.stroke()
+    })
+  : lettered(1024, 200, (g) => lettering(g, 0, 0, 1024, 200, title, date, { size: 54, bg: '#1a120c' }))
 
 export class Hall {
   group = new THREE.Group()
@@ -75,6 +154,12 @@ export class Hall {
   private sheetBelow = new THREE.MeshBasicMaterial()
   private mirror: THREE.Object3D
   private movers: Array<(time: number) => void> = []
+  private pictures!: THREE.ShaderMaterial
+  private halo!: THREE.MeshBasicMaterial
+  private opened!: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>
+  /** Which exhibit the pointer is on, by its place in `exhibits`. */
+  hot = -1
+  private warmth = 0
 
   constructor(parts: Parts, rwanda: Raster) {
     const { start, end, half, height } = HALL
@@ -115,7 +200,9 @@ export class Hall {
     const curve = new THREE.CatmullRomCurve3([[-half, 0], [-half * 0.985, 2.6], [-half * 0.8, 4.3], [-half * 0.42, 5.35], [0, 5.7], [half * 0.42, 5.35], [half * 0.8, 4.3], [half * 0.985, 2.6], [half, 0]].map(([x, y]) => new THREE.Vector3(x, y, 0)))
     const rib = paint(new THREE.TubeGeometry(curve, 60, 0.1, 8), '#5a3518')
     const ribs: THREE.Matrix4[] = []
-    for (let z = start; z > end; z -= 2.25) ribs.push(mat(0, 0, z))
+    // None right behind a great window, where it would cut through the scene.
+    const clear = (z: number) => hallwayFrames.every((f, i) => f.portal || Math.abs(z - frameZ(i)) > 1)
+    for (let z = FIRST - HANG + RIB * 8.5; z > end; z -= RIB) if (clear(z)) ribs.push(mat(0, 0, z))
     solid.add(instanced(rib, vertexPaint({ rough: 0.55 }), ribs))
     // Ceiling of straw between the ribs.
     const roofPts = curve.getPoints(40).filter((p) => p.y > 2.6)
@@ -166,12 +253,13 @@ export class Hall {
       g.add(this.window(i, parts, rwanda))
       solid.add(g)
     }
+    solid.add(this.gallery())
     this.group.add(solid)
 
     // Lamps in the ribs.
     this.lamps = new THREE.MeshBasicMaterial({ color: '#ffffff' })
     const lampM: THREE.Matrix4[] = []
-    for (let z = start - 1.1; z > end; z -= 2.25) for (const s of [-1, 1]) lampM.push(mat(s * 2.5, 4.55, z))
+    for (let z = FIRST - HANG + RIB * 8; z > end; z -= RIB) for (const s of [-1, 1]) lampM.push(mat(s * 2.5, 4.55, z))
     solid.add(instanced(new THREE.SphereGeometry(0.055, 10, 8), this.lamps, lampM))
 
     // A polished floor: the hall is mirrored beneath it.
@@ -197,6 +285,107 @@ export class Hall {
     this.glow = new THREE.PointLight('#ffb066', 0, 26, 1.4)
     this.glow.position.set(0, PORTAL.y, end + 1.2)
     this.group.add(this.glow, this.hemi)
+  }
+
+  /** The pictures along the walls. However many there are, they are drawn in four strokes. */
+  private gallery() {
+    const g = new THREE.Group()
+    const wood: THREE.BufferGeometry[] = []
+    const glass: THREE.BufferGeometry[] = []
+    const signs: THREE.BufferGeometry[] = []
+    const glows: THREE.BufferGeometry[] = []
+    const rows = Math.ceil(walls.length / 2)
+    const quad = (w: number, h: number, u0: number, v0: number, u1: number, v1: number) => {
+      const q = new THREE.PlaneGeometry(w, h)
+      const uv = q.attributes.uv
+      for (let k = 0; k < 4; k++) uv.setXY(k, lerp(u0, u1, uv.getX(k)), lerp(v0, v1, uv.getY(k)))
+      return q
+    }
+    walls.forEach((e, n) => {
+      const place = new THREE.Matrix4().makeRotationY(e.turn).setPosition(e.at)
+      const w = e.w - 0.3
+      const h = e.h - 0.3
+      const trim = e.quiet ? '#3a3733' : '#c79a4e'
+      const dark = e.quiet ? '#1a1917' : n % 3 === 1 ? '#7d2b1c' : '#24160d'
+      const parts: THREE.BufferGeometry[] = []
+      for (const [grow, d, c] of [[0.045, 0.1, trim], [0.15, 0.06, dark], [0.24, 0.035, trim]] as Array<[number, number, string]>) {
+        const t = grow > 0.1 && grow < 0.2 ? 0.1 : 0.045
+        const W = w + grow
+        const H = h + grow
+        parts.push(box(W + t, t, d, 0, H / 2, d / 2, c), box(W + t, t, d, 0, -H / 2, d / 2, c), box(t, H, d, -W / 2, 0, d / 2, c), box(t, H, d, W / 2, 0, d / 2, c))
+      }
+      // The case behind, let into the wall, and the board for the title.
+      parts.push(box(w + 0.2, h + 0.2, 1.2, 0, 0, -0.62, '#3a2114'), box(1.42, 0.42, 0.9, 0, -h / 2 - 0.47, -0.44, '#24160d'))
+      if (!e.quiet) parts.push(box(0.05, 0.05, 0.3, 0, h / 2 + 0.26, 0.13, '#c79a4e'), box(Math.min(0.9, w * 0.6), 0.055, 0.075, 0, h / 2 + 0.25, 0.3, '#c79a4e'))
+      wood.push(merge(parts).applyMatrix4(place))
+      const c = cells[e.id]
+      const p = quad(w, h, c.u, c.v, c.u + c.w, c.v + c.h).translate(0, 0, 0.012).applyMatrix4(place)
+      p.setAttribute('aId', new THREE.Float32BufferAttribute(new Array(4).fill(exhibits.indexOf(e)), 1))
+      glass.push(p)
+      const col = n % 2
+      const row = Math.floor(n / 2)
+      signs.push(quad(1.36, 0.36, col / 2, 1 - (row + 1) / rows, (col + 1) / 2, 1 - row / rows).translate(0, -h / 2 - 0.47, 0.014).applyMatrix4(place))
+      if (!e.quiet) glows.push(new THREE.PlaneGeometry(w * 2.3, h * 2.4).translate(0, 0.1, -0.02).applyMatrix4(place))
+    })
+    this.pictures = new THREE.ShaderMaterial({
+      side: THREE.DoubleSide,
+      uniforms: { map: { value: loadColour('/museum/wall.webp') }, uK: { value: 1 }, uHot: { value: -1 }, uWarm: { value: 0 } },
+      vertexShader: 'attribute float aId; varying vec2 vUv; varying float vId; void main(){ vUv = uv; vId = aId; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'uniform sampler2D map; uniform float uK, uHot, uWarm; varying vec2 vUv; varying float vId; void main(){ vec3 c = texture2D(map, vUv).rgb; float on = abs(vId - uHot) < 0.5 ? uWarm : 0.0; gl_FragColor = vec4(c * uK * (0.92 + 0.5 * on) + vec3(0.03, 0.02, 0.0) * on, 1.0); }',
+    })
+    const sign = lettered(1024, rows * 136, (c) => walls.forEach((e, n) => {
+      const f = wallFrames.find((q) => q.id === e.id)!
+      lettering(c, (n % 2) * 512, Math.floor(n / 2) * 136, 512, 136, f.title, f.date, { size: 34, bg: '#1a120c', quiet: e.quiet })
+    }))
+    const signMat = std({ map: sign, roughness: 0.6, emissive: '#ffffff', emissiveIntensity: 0.9, emissiveMap: sign })
+    this.signs = signMat
+    const spot = document.createElement('canvas')
+    spot.width = spot.height = 128
+    const sg = spot.getContext('2d')!
+    const gr = sg.createRadialGradient(64, 64, 6, 64, 64, 64)
+    gr.addColorStop(0, 'rgba(255,190,110,0.75)')
+    gr.addColorStop(0.5, 'rgba(255,170,90,0.2)')
+    gr.addColorStop(1, 'rgba(255,160,80,0)')
+    sg.fillStyle = gr
+    sg.fillRect(0, 0, 128, 128)
+    this.halo = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(spot), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })
+    const glow = new THREE.Mesh(merge(glows), this.halo)
+    glow.renderOrder = 1
+    g.add(new THREE.Mesh(merge(wood), vertexPaint({ rough: 0.42, metal: 0.2 })), new THREE.Mesh(merge(glass), this.pictures), new THREE.Mesh(merge(signs), signMat), glow)
+    // The full picture, laid over the small one while a frame is open.
+    this.opened = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0 }))
+    this.opened.visible = false
+    this.group.add(this.opened)
+    return g
+  }
+  private signs!: THREE.MeshStandardMaterial
+
+  private sharp = new Map<string, THREE.Texture>()
+  private want = ''
+  /** Brings the full picture of an open frame, and lets go of old ones. */
+  show(id: string | null) {
+    this.want = id ?? ''
+    const e = walls.find((q) => q.id === id)
+    if (!e) return
+    const lay = (t: THREE.Texture) => {
+      if (this.want !== e.id) return
+      this.opened.material.map = t
+      this.opened.material.needsUpdate = true
+      this.opened.material.opacity = 0
+      this.opened.scale.set(e.w - 0.3, e.h - 0.3, 1)
+      this.opened.rotation.y = e.turn
+      this.opened.position.copy(e.at).add(new THREE.Vector3(Math.sin(e.turn), 0, Math.cos(e.turn)).multiplyScalar(0.016))
+      this.opened.visible = true
+    }
+    const have = this.sharp.get(e.id)
+    if (have) { lay(have); return }
+    new THREE.TextureLoader().load(`/museum/${e.id}.webp`, (t) => {
+      t.colorSpace = THREE.SRGBColorSpace
+      t.anisotropy = 8
+      this.sharp.set(e.id, t)
+      if (this.sharp.size > 4) { const [old, tex] = this.sharp.entries().next().value!; if (old !== this.want) { tex.dispose(); this.sharp.delete(old) } }
+      lay(t)
+    })
   }
 
   private window(i: number, parts: Parts, rwanda: Raster) {
@@ -350,6 +539,18 @@ export class Hall {
     const still = t > QUIET[0] - 1 && t < QUIET[1] + 1
     if (!still) this.movers.forEach((f) => f(time))
     this.hemi.intensity = 0.85 * k
+    this.warmth += ((this.hot >= 0 ? 1 : 0) - this.warmth) * 0.16
+    if (this.hot >= 0) this.pictures.uniforms.uHot.value = this.hot
+    this.pictures.uniforms.uWarm.value = this.warmth
+    this.pictures.uniforms.uK.value = 0.12 + 0.88 * k
+    this.halo.opacity = 0.55 * k
+    this.signs.emissiveIntensity = 0.2 + 0.7 * k
+    if (this.opened.visible) {
+      this.opened.material.color.setScalar(0.92 * (0.12 + 0.88 * k))
+      const o = this.opened.material.opacity + (this.want ? 0.06 : -0.06)
+      this.opened.material.opacity = clamp(o)
+      if (o <= 0) this.opened.visible = false
+    }
     this.lamps.color.setRGB(5 * k, 3.1 * k, 1.3 * k)
     this.sheet.color.setRGB(1.9 * k, 1.15 * k, 0.55 * k)
     this.sheetBelow.color.copy(this.sheet.color)

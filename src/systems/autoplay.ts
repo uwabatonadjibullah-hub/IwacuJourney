@@ -35,6 +35,9 @@ export function pause() {
   setDrive('wheel')
 }
 
+/** Lets something else claim a tap on the picture, so it does not also play or pause. */
+export const taps = { claimed: () => false }
+
 /** Quiet seconds left after the last word of a beat before moving on. */
 const BREATH = 0.9
 const BREATH_QUIET = 3.5
@@ -82,10 +85,11 @@ export function initAutoplay(): () => void {
   // A tap on the picture pauses or resumes; a drag scrolls, which also pauses.
   let down: { x: number; y: number; at: number; was: boolean } | null = null
   const onDown = (e: PointerEvent) => {
-    down = e.pointerType === 'touch' && !(e.target as HTMLElement).closest('button, .chapterMenu, .enterScreen') ? { x: e.clientX, y: e.clientY, at: e.timeStamp, was: playing } : null
+    down = e.pointerType === 'touch' && !(e.target as HTMLElement).closest('button, .chapterMenu, .enterScreen, .museumPanel') ? { x: e.clientX, y: e.clientY, at: e.timeStamp, was: playing } : null
   }
   const onUp = (e: PointerEvent) => {
     if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10 || e.timeStamp - down.at > 350) return
+    if (taps.claimed()) return
     if (down.was) pause()
     else if (getFelt() > feltAt(2)) play()
   }

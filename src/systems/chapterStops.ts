@@ -93,10 +93,10 @@ export function initChapterStops(): () => void {
   if (!lenis) return () => {}
   let timer = 0
   const off = lenis.on('scroll', () => {
-    if (programmatic || getDrive() === 'auto') return
+    if (programmatic || getDrive() === 'auto' || getDrive() === 'hold') return
     window.clearTimeout(timer)
     timer = window.setTimeout(() => {
-      if (programmatic || getDrive() === 'auto') return
+      if (programmatic || getDrive() === 'auto' || getDrive() === 'hold') return
       const target = restingTime(scrollToTime())
       if (target === null) return
       programmatic = true

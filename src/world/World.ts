@@ -6,6 +6,8 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { air, EARTH_R, makeSky } from './air'
 import { Hall, QUIET } from './hall'
 import { drumPosition } from '../systems/audioDirector'
+import { inHall, museumStore, picker, stories } from '../systems/museum'
+import { pickExhibit, Reader } from './reader'
 import { Kigali, PARK } from './kigali'
 import { bank, galaxyGaze, hallToKigali, kigaliPose, KIGALI_SITE, linkStages, nyanzaPose, NYANZA_SITE, PORTAL_CROSS, type Pose, spaceDistance, spaceRoll, STAGE_SWAP, sunEast, sunHeight, virungaPose, VIRUNGA_SITE } from './path'
 import { loadParts, type Parts } from './props'
@@ -108,6 +110,18 @@ export class World {
     this.solarScene.add(this.bodies.group, this.solarLight, this.solarLight.target)
     this.hallScene.background = null
   }
+
+  /** Lets the museum ask this world what lies under a click. */
+  answer() {
+    picker.view = () => (!this.info.ready || !this.hall || this.reader.busy ? 'moving' : 'still')
+    picker.at = (x, y) => this.hall && inHall(this.t) ? pickExhibit((x / window.innerWidth) * 2 - 1, 1 - (y / window.innerHeight) * 2, this.camera) : -1
+  }
+
+  /** Visitor's place among the frames: walking, or standing before an open one. */
+  private reader = new Reader()
+  private shown = -1
+  /** False while the pointer is over a button or a panel. */
+  pointing = false
 
   /** Loads the world in the order it is met, so the stars appear at once. */
   async load(): Promise<void> {
@@ -222,9 +236,13 @@ export class World {
     this.parallax.lerp(this.pointer, clamp(dt * 2.2))
 
     const pose = this.poseAt(t)
+    const base = this.aspect < 0.8 ? 74 : lerp(68, 58, clamp((this.aspect - 0.8) / 0.9))
+    const within = t > 114 && t < 172
+    if (!within) this.reader.reset()
+    const away = within && this.reader.apply(pose, dt, base, this.aspect)
     // The camera breathes, so the world is never frozen. It holds perfectly still for frame 6.
     const still = smooth(QUIET[0] - 1.5, QUIET[0], t) * (1 - smooth(QUIET[1], QUIET[1] + 1.5, t))
-    const live = 1 - still
+    const live = (1 - still) * (away ? 1 - 0.7 * this.reader.held : 1)
     const sway = Math.min(pose.alt, 3e5) * 0.004 * live
     pose.pos.x += Math.sin(time * 0.31) * sway
     pose.pos.y += Math.sin(time * 0.43 + 1) * sway * 0.7
@@ -235,10 +253,9 @@ export class World {
     // Speed, as the eye feels it: how fast distance ahead is shrinking.
     const D = (q: number) => (q < 38 ? Math.log(spaceDistance(q)) : Math.log(Math.max(2, this.altAt(q))))
     const v = Math.abs(D(t + 0.12) - D(t - 0.12)) / 0.24 * Math.abs(rate)
-    const inHall = t > 76 && t < 172
-    this.speed = lerp(this.speed, inHall ? 0 : clamp(v, 0, 5), clamp(dt * 7))
+    const slow = t > 76 && t < 172
+    this.speed = lerp(this.speed, slow ? 0 : clamp(v, 0, 5), clamp(dt * 7))
     const kick = smooth(0.6, 3.2, this.speed)
-    const base = this.aspect < 0.8 ? 74 : lerp(68, 58, clamp((this.aspect - 0.8) / 0.9))
     this.camera.fov = this.spaceCam.fov = base + kick * 13
     this.grade.mat.uniforms.uBlur.value = (t > 175 && t < 196 ? 0.05 : 0.14) * smooth(1.1, 4.2, this.speed)
     this.grade.mat.uniforms.uTime.value = (time * 7.13) % 10
@@ -263,7 +280,15 @@ export class World {
       this.drumShift += off * clamp(dt * 3)
     }
     if (pose.stage === 'nyanza' && t < 118) this.village?.update(time + this.drumShift, t, smooth(75, 90, t) * 0.9 + 0.08 + 0.02 * Math.sin(time * 0.4))
-    if (t > 106 && t < 176) this.hall?.update(time, t)
+    if (t > 106 && t < 176 && this.hall) {
+      const open = museumStore.get().open
+      if (open !== this.shown) { this.shown = open; this.hall.show(open < 0 ? null : stories[open].id) }
+      const over = this.pointing && inHall(t) ? pickExhibit(this.pointer.x, this.pointer.y, this.camera) : -1
+      this.hall.hot = over === open ? -1 : over
+      const hand = over >= 0 && over !== open ? 'pointer' : ''
+      if (document.body.style.cursor !== hand) document.body.style.cursor = hand
+      this.hall.update(time, t)
+    } else if (document.body.style.cursor) document.body.style.cursor = ''
     if (t > 154 && t < STAGE_SWAP) this.city?.update(time)
     if (t > 203 && t < 219) this.forest?.update(time)
     this.composer.render(dt)

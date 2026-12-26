@@ -375,3 +375,145 @@ button { font-family: inherit; }
   .controls { top: 8px; right: 8px; gap: 2px; }
   .placeholderBadge { top: 60px; left: 12px; }
 }
+
+/* The museum: a small sign at the top of the hall, and the words that drop down from an open frame. */
+.museumHint {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 6px 8px 6px 20px;
+  border-radius: 999px;
+  background: rgba(7, 8, 12, 0.5);
+  font-size: 14px;
+  white-space: nowrap;
+  transition: opacity 0.6s ease, visibility 0.6s;
+}
+.museumHint.isHidden { opacity: 0; visibility: hidden; }
+.museumHint p { margin: 0; }
+.museumHint button {
+  min-height: 34px;
+  padding: 0 16px;
+  border: 1px solid rgba(244, 239, 230, 0.45);
+  border-radius: 999px;
+  background: none;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.museumHint button:hover { background: var(--sun); border-color: var(--sun); color: var(--base); }
+/* Only for those who move with the keyboard. */
+.museumHint .museumNear:not(:focus-visible) { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; overflow: hidden; clip-path: inset(50%); }
+
+.museumIndex {
+  position: fixed;
+  top: 66px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 11;
+  width: min(460px, calc(100vw - 24px));
+  max-height: min(70vh, 640px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 10px 0;
+  border-radius: 12px;
+  background: #17100b;
+  animation: museumDrop 0.45s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+.museumIndex ol { list-style: none; margin: 0; padding: 0; }
+.museumIndex button {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  width: 100%;
+  padding: 11px 22px;
+  border: none;
+  background: none;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.museumIndex button:hover, .museumIndex button:focus-visible { background: rgba(244, 239, 230, 0.1); outline-offset: -3px; }
+.museumIndex small { flex: none; max-width: 45%; font-size: 13px; font-weight: 400; color: rgba(244, 239, 230, 0.65); text-align: right; }
+
+.museumPanel {
+  position: fixed;
+  z-index: 11;
+  left: 50%;
+  bottom: 0;
+  height: var(--panelHeight);
+  width: min(860px, 100vw);
+  margin-left: calc(min(860px, 100vw) / -2);
+  display: flex;
+  flex-direction: column;
+  /* Never fully solid: a solid full width panel makes some browsers drop the 3D picture behind it. */
+  background: rgba(23, 16, 11, 0.994);
+  color: var(--text);
+  transform-origin: top;
+  animation: museumDrop 0.75s cubic-bezier(0.2, 0.8, 0.3, 1) var(--panelWait, 0s) backwards;
+}
+/* A band of imigongo, like the wall the frame hangs on. */
+.museumPanel::before {
+  content: '';
+  flex: none;
+  height: 10px;
+  background: repeating-linear-gradient(115deg, #efe4cc 0 9px, #17100c 9px 18px, #a5301d 18px 27px, #17100c 27px 36px);
+}
+.museumPanel.isQuiet::before { background: #3a3733; height: 2px; }
+.museumPanel.isQuiet { background: rgba(13, 12, 11, 0.994); animation: museumFade 0.8s ease backwards; }
+.museumPanel.isStill { top: 0; bottom: 0; left: 0; right: 0; width: auto; height: auto; margin: 0; padding: 60px max(0px, calc(50vw - 430px)) 0; justify-content: center; background: #080807; }
+.museumPanel.isStill::before { display: none; }
+.museumPanel.isLeaving { animation: museumLift 0.4s ease forwards; pointer-events: none; }
+.museumPanel.isQuiet.isLeaving { animation: museumFade 0.5s ease reverse forwards; }
+@keyframes museumDrop { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
+@keyframes museumLift { from { clip-path: inset(0); } to { clip-path: inset(0 0 100% 0); } }
+@keyframes museumFade { from { opacity: 0; } to { opacity: 1; } }
+
+.museumScroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 24px 40px 26px; mask-image: linear-gradient(to top, transparent 0, #000 34px); scrollbar-width: thin; scrollbar-color: rgba(244, 239, 230, 0.35) transparent; }
+.museumPanel.isStill .museumScroll { flex: 0 1 auto; }
+.museumHead { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
+.museumHead h2 { margin: 0; font-size: 26px; font-weight: 600; line-height: 1.2; text-wrap: balance; outline: none; }
+.museumDate { margin: 5px 0 0; font-size: 15px; color: var(--sun); }
+.isQuiet .museumDate { color: rgba(244, 239, 230, 0.7); }
+.museumClose { flex: none; width: 44px; height: 44px; margin: -8px -14px 0 0; padding: 12px; border: none; border-radius: 50%; background: none; color: var(--text); cursor: pointer; }
+.museumClose:hover { background: rgba(244, 239, 230, 0.12); }
+.museumClose svg, .museumFoot svg { display: block; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.museumText { margin: 16px 0 0; }
+.museumText p { margin: 0 0 12px; max-width: 68ch; font-size: 17px; line-height: 1.6; }
+.museumText figure { float: right; width: 210px; margin: 4px 0 12px 28px; }
+.museumText img { display: block; min-height: 90px; background: rgba(244, 239, 230, 0.08); width: 100%; height: auto; border-radius: 3px; }
+.museumNotes { clear: both; margin: 16px 0 8px; font-size: 13px; line-height: 1.5; color: rgba(244, 239, 230, 0.68); max-width: 80ch; }
+.museumNotes p { margin: 0 0 4px; }
+.museumFoot { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 6px 28px calc(8px + env(safe-area-inset-bottom)); border-top: 1px solid rgba(244, 239, 230, 0.14); font-size: 14px; }
+.museumFoot button { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border: none; border-radius: 999px; background: none; color: var(--text); font-size: 15px; font-weight: 600; cursor: pointer; }
+.museumFoot button:hover:not(:disabled) { color: var(--sun); }
+.museumFoot button:disabled { opacity: 0.3; cursor: default; }
+.museumFoot span { font-variant-numeric: tabular-nums; color: rgba(244, 239, 230, 0.68); }
+
+@media (max-width: 767px) {
+  .museumHint { top: 100px; padding: 5px 6px 5px 16px; font-size: 13px; gap: 10px; }
+  .museumIndex { top: 150px; max-height: 60vh; }
+  .museumScroll { padding: 18px 22px 24px; }
+  .museumHead h2 { font-size: 21px; }
+  .museumText p { font-size: 16px; }
+  .museumText figure { width: 128px; margin-left: 18px; }
+  .museumFoot { padding-left: 10px; padding-right: 10px; }
+}
+/* Short, wide screens: the words hang beside the frame. */
+@media (max-height: 559px) and (orientation: landscape) {
+  .museumPanel { left: auto; right: 0; top: 0; width: 50vw; margin: 0; }
+  .museumPanel:not(.isStill) .museumScroll { margin-top: 48px; padding: 12px 28px 24px; }
+  .museumPanel.isStill { width: auto; left: 0; padding-top: 48px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .museumPanel, .museumIndex { animation: museumFade 0.3s ease backwards; }
+}
+.isReading .chapterTitles, .isReading .caption, .isReading .captionShade { visibility: hidden; }
