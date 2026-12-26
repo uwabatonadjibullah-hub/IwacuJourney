@@ -130,7 +130,7 @@ button { font-family: inherit; }
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 9vh;
+  bottom: 16vh;
   text-align: center;
   padding: 0 24px;
   opacity: 0;
@@ -311,3 +311,67 @@ button { font-family: inherit; }
   pointer-events: none;
 }
 .placeholderBadge.isShown { opacity: 1; }
+
+/* Captions */
+.caption {
+  position: fixed;
+  left: 50%;
+  bottom: 5vh;
+  transform: translateX(-50%);
+  z-index: 7;
+  width: max-content;
+  max-width: min(60ch, calc(100vw - 96px));
+  margin: 0;
+  text-align: center;
+  text-wrap: balance;
+  font-weight: 400;
+  font-size: 20px;
+  line-height: 1.45;
+  color: var(--text);
+  text-shadow: 0 1px 2px rgba(7, 8, 12, 0.9), 0 0 14px rgba(7, 8, 12, 0.85), 0 0 34px rgba(7, 8, 12, 0.7);
+  pointer-events: none;
+}
+.caption.isShown { animation: captionIn 0.4s ease; }
+@keyframes captionIn { from { opacity: 0; } }
+
+/* Behind captions over bright scenes only */
+.captionShade {
+  position: fixed;
+  inset: auto 0 0;
+  height: 30vh;
+  z-index: 4;
+  background: linear-gradient(to top, rgba(7, 8, 12, 0.72), rgba(7, 8, 12, 0.38) 45%, rgba(7, 8, 12, 0));
+  opacity: 0;
+  transition: opacity 0.7s ease;
+  pointer-events: none;
+}
+.captionShade.isShown { opacity: 1; }
+
+/* The narration as text, in the chapter menu */
+.transcript h2 { margin: 28px 0 8px; font-weight: 600; font-size: 18px; letter-spacing: 0.08em; text-transform: uppercase; }
+.transcript h3 { margin: 18px 0 4px; font-weight: 600; font-size: 16px; }
+.transcript p { margin: 0 0 6px; font-weight: 400; font-size: 16px; line-height: 1.6; }
+
+/* Play, sound and captions */
+.controls { position: fixed; top: 14px; right: 14px; z-index: 12; display: flex; gap: 4px; }
+.control {
+  width: 44px;
+  height: 44px;
+  padding: 11px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(7, 8, 12, 0.34);
+  color: var(--text);
+  cursor: pointer;
+  transition: background 0.3s ease, opacity 0.3s ease;
+}
+.control:hover { background: rgba(7, 8, 12, 0.6); }
+.control.isOff { opacity: 0.6; }
+.control svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+@media (max-width: 767px) {
+  .caption { font-size: 16px; bottom: 6vh; max-width: calc(100vw - 72px); }
+  .chapterTitle { bottom: 20vh; }
+  .controls { top: 8px; right: 8px; gap: 2px; }
+  .placeholderBadge { top: 60px; left: 12px; }
+}

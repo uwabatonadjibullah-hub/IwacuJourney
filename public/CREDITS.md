@@ -23,6 +23,13 @@ NASA asks that its material is credited and not used to imply endorsement.
 
 models/figures.glb and every building, tree, basket and drum are original to this project, shaped in code. They are stand ins and are to be reviewed for cultural accuracy or replaced before launch.
 
-## Video and audio
+## Audio
+
+| Files | Source | Licence |
+| --- | --- | --- |
+| audio/narrationFull | Generated with ElevenLabs, voice "Daniel", from the draft narration | Temporary. Made on a free plan, which does not allow commercial use. To be replaced by the final voice, or made again on a paid plan, before launch. |
+| audio/pianoBed, ambienceSpace, ambienceWind, ambienceDrums, ambienceCity, ambienceForest | Original to this project, made in code by scripts/makeBeds.py | Temporary stand ins. The drums are not a recording of ingoma and are to be replaced by one before launch. |
+
+## Video
 
 None yet.

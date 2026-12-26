@@ -71,6 +71,10 @@ export interface Chapter {
   railLabel: string
   narration: CaptionLine[]
   timing: Timing
+  /** Bright scenes get a soft shade behind the captions. */
+  bright?: boolean
+  /** Holds the narration from line `line` back until `at` seconds into the hold, so words and picture meet. */
+  secondBeat?: { line: number; at: number }
   ambience: Ambience
   /** Piano bed plays under this chapter. */
   piano: boolean
@@ -199,7 +203,7 @@ export const chapters: Chapter[] = [
       { text: 'That world is ours. As it turns, Africa rises to meet us.' },
       { text: 'Just south of the equator, in the heart of the continent, lies Rwanda.' },
     ],
-    timing: { arrive: 3, hold: 11, leave: 4, rest: 9 },
+    timing: { arrive: 3, hold: 11, leave: 4, rest: 5 },
     ambience: 'wind',
     piano: true,
     placeholderColour: '#0A3A66',
@@ -212,6 +216,7 @@ export const chapters: Chapter[] = [
   },
   {
     id: 'ch05',
+    bright: true,
     number: '05',
     title: 'The thousand hills',
     railLabel: 'The thousand hills',
@@ -228,6 +233,7 @@ export const chapters: Chapter[] = [
   },
   {
     id: 'ch06',
+    bright: true,
     number: '06',
     title: 'Culture',
     railLabel: 'Culture',
@@ -245,6 +251,7 @@ export const chapters: Chapter[] = [
   },
   {
     id: 'ch07',
+    bright: true,
     number: '07',
     title: 'The ingoro',
     railLabel: 'The ingoro',
@@ -291,6 +298,7 @@ export const chapters: Chapter[] = [
   },
   {
     id: 'ch10',
+    bright: true,
     number: '10',
     title: 'Modern Rwanda',
     railLabel: 'Modern Rwanda',
@@ -308,6 +316,7 @@ export const chapters: Chapter[] = [
   },
   {
     id: 'ch11',
+    bright: true,
     number: '11',
     title: 'The Virunga',
     railLabel: 'The Virunga',
@@ -316,6 +325,7 @@ export const chapters: Chapter[] = [
       { text: 'In their forests live the mountain gorillas, protected by the people who share this land.' },
     ],
     timing: { arrive: 3, hold: 12, leave: 4, rest: 11.6 },
+    secondBeat: { line: 1, at: 8.8 },
     ambience: 'forest',
     piano: true,
     placeholderColour: '#1F4A2E',
@@ -324,6 +334,7 @@ export const chapters: Chapter[] = [
   },
   {
     id: 'ch12',
+    bright: true,
     number: '12',
     title: 'Closing',
     railLabel: 'Closing',
@@ -353,17 +364,48 @@ export const colours = {
 
 /** Scroll and timeline feel. See "Scroll and zoom architecture" in PLAN.md. */
 export const journeySettings = {
-  /** Height of the scroll track, in viewport heights. */
-  scrollTrackVh: 1200,
-  /** ScrollTrigger scrub smoothing, in seconds. Higher feels heavier. */
-  scrub: 1.2,
-  /** Milliseconds without scroll input before the page eases to the nearest stop. */
-  snapIdleMs: 220,
-  /** Seconds the snap ease takes. */
-  snapDuration: 1.1,
-  /** Shortest and longest jump when moving between chapters with keys or the rail. */
+  /**
+   * How far one notch of the wheel carries the flight, in felt units (see systems/pace.ts).
+   * Lower is slower and gentler. This is the main control for scroll pace.
+   */
+  feltPerNotch: 0.9,
+  /** Fastest the flight can move while scrolling, in felt units per second. */
+  topSpeed: 3.2,
+  /** How far scrolling may run ahead of the picture, in felt units. Small, so the camera stops soon after the wheel. */
+  maxLead: 2.4,
+  /** Autoplay cruising speed, in felt units per second. It slows down by itself to wait for the narration. */
+  autoplaySpeed: 1.7,
+  /** Milliseconds without scroll input before the page settles into a stop close by. */
+  snapIdleMs: 260,
+  /** How close a stop must be to settle into it, in felt units. */
+  settleWithin: 1.5,
+  /** Jumps between chapters with keys, menu or rail: felt units per second, and shortest and longest time. */
+  jumpSpeed: 2.8,
   jumpMinDuration: 3.4,
-  jumpMaxDuration: 7,
+  jumpMaxDuration: 9,
+}
+
+/** Sound levels, from 0 to 1, and fades in seconds. */
+export const soundSettings = {
+  narration: 1,
+  piano: 0.42,
+  /** What the piano falls to under narration and drums, as a share of its level. */
+  duck: 0.6,
+  ambience: { none: 0, space: 0.2, wind: 0.24, drums: 0.4, city: 0.26, forest: 0.4 } as Record<Ambience, number>,
+  /** What scene sound falls to under narration, as a share of its level. */
+  ambienceDuck: 0.5,
+  crossfade: 2,
+  /** Loop lengths in seconds, as printed by scripts/makeBeds.py. Passes overlap by the fade baked into each file. */
+  loops: {
+    piano: { file: '/audio/pianoBed.mp3', length: 96 },
+    space: { file: '/audio/ambienceSpace.mp3', length: 36 },
+    wind: { file: '/audio/ambienceWind.mp3', length: 36 },
+    drums: { file: '/audio/ambienceDrums.mp3', length: 31.2195 },
+    city: { file: '/audio/ambienceCity.mp3', length: 36 },
+    forest: { file: '/audio/ambienceForest.mp3', length: 36 },
+  },
+  /** The voice is a generated stand in, and the beds are made in code. None of them may ship without approval. */
+  placeholder: true,
 }
 
 /** Labels for interface controls. */
@@ -371,6 +413,15 @@ export const uiText = {
   railLabel: 'Chapters',
   menuTitle: 'Chapters',
   menuClose: 'Close',
+  menuOpen: 'Open the chapter menu',
   menuHint: 'Press Escape to close',
   placeholderBadge: 'Placeholder visual',
+  play: 'Play the journey',
+  pause: 'Pause the journey',
+  soundOn: 'Turn sound on',
+  soundOff: 'Turn sound off',
+  captionsOn: 'Show captions',
+  captionsOff: 'Hide captions',
+  transcript: 'Read the full story',
+  transcriptBack: 'Back to chapters',
 }

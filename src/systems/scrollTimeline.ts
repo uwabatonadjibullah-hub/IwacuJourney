@@ -1,14 +1,17 @@
 /**
  * The master timeline. Scroll, autoplay and the progress rail all move its playhead.
  * Each chapter owns a labelled segment: arrive, hold (the stop), leave.
+ *
+ * The playhead follows the scroll position through the pace map (pace.ts). It never runs faster than
+ * `topSpeed`, and scrolling cannot pile up more than `maxLead` ahead of the picture, so the camera
+ * moves when the wheel moves and rests soon after it stops.
  */
 import gsap from 'gsap'
-import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Lenis from 'lenis'
 import { chapters, journeySettings } from '../config/journey'
+import { feltAt, feltLength, timeAt, totalDuration } from './pace'
 
-gsap.registerPlugin(ScrollTrigger)
-
+export { totalDuration }
 export type Phase = 'arrive' | 'hold' | 'leave'
 
 export interface Segment {
@@ -32,17 +35,15 @@ export const segments: Segment[] = []
     t = end
   })
 }
-export const totalDuration = segments[segments.length - 1].end
 
-const playhead = { time: 0 }
 export const masterTimeline = gsap.timeline({ paused: true })
-masterTimeline.to(playhead, { time: totalDuration, duration: totalDuration, ease: 'none' }, 0)
+masterTimeline.to({}, { duration: totalDuration }, 0)
 for (const s of segments) {
   masterTimeline.addLabel(s.id, s.start)
   masterTimeline.addLabel(`${s.id}Hold`, s.holdStart)
 }
 
-/** Current playhead time in seconds (the visual time, after scrub smoothing). */
+/** Current playhead time in seconds: what is on screen now. */
 export const getTime = () => masterTimeline.time()
 
 /** Which chapter segment holds time t, and which part of it. */
@@ -59,13 +60,14 @@ export function locate(t: number): { index: number; phase: Phase; title: boolean
 type Listener = () => void
 const listeners = new Set<Listener>()
 let state = locate(0)
-masterTimeline.eventCallback('onUpdate', () => {
-  const next = locate(masterTimeline.time())
+function show(t: number) {
+  masterTimeline.time(t)
+  const next = locate(t)
   if (next.index !== state.index || next.phase !== state.phase || next.title !== state.title) {
     state = next
     listeners.forEach((l) => l())
   }
-})
+}
 export const journeyStore = {
   subscribe(l: Listener) {
     listeners.add(l)
@@ -74,42 +76,81 @@ export const journeyStore = {
   get: () => state,
 }
 
-// Smooth scroll and the scroll to timeline binding.
 let lenis: Lenis | null = null
 export const getLenis = () => lenis
 
-export function initScroll(track: HTMLElement): () => void {
+/** Where the picture is, in felt units. */
+let shown = 0
+export const getFelt = () => shown
+
+/**
+ * wheel: the visitor scrolls, at a held pace. travel: a jump to a chapter, free to move fast.
+ * auto: autoplay moves the picture and the scroll bar follows.
+ */
+export type Drive = 'wheel' | 'travel' | 'auto'
+let drive: Drive = 'wheel'
+export const setDrive = (d: Drive) => { drive = d }
+export const getDrive = () => drive
+
+/** The scroll track is as long as the journey feels. */
+export const trackPixels = Math.round((feltLength / journeySettings.feltPerNotch) * 100)
+
+const feltOfScroll = (px: number) => (lenis && lenis.limit ? (px / lenis.limit) * feltLength : 0)
+const scrollOfFelt = (f: number) => (lenis ? (f / feltLength) * lenis.limit : 0)
+
+/** Autoplay: puts the picture at a felt position and brings the scroll bar along. */
+export function driveTo(felt: number) {
+  shown = Math.max(0, Math.min(feltLength, felt))
+  lenis?.scrollTo(scrollOfFelt(shown), { immediate: true, force: true })
+  show(timeAt(shown))
+}
+
+export function initScroll(): () => void {
   history.scrollRestoration = 'manual'
   window.scrollTo(0, 0)
+  shown = 0
 
-  const instance = new Lenis({ autoRaf: false, smoothWheel: true, syncTouch: true, lerp: 0.09 })
+  const instance = new Lenis({
+    autoRaf: false, smoothWheel: true, syncTouch: true, lerp: 0.11,
+    virtualScroll: (e) => {
+      // Scrolling further ahead than the picture can comfortably follow is let go, not saved up.
+      const lead = feltOfScroll(instance.targetScroll) - shown
+      const room = journeySettings.maxLead - lead * Math.sign(e.deltaY)
+      const ask = (Math.abs(e.deltaY) / 100) * journeySettings.feltPerNotch
+      if (room <= 0) { e.deltaY = 0; return true }
+      if (ask > room) e.deltaY *= room / ask
+      return true
+    },
+  })
   lenis = instance
-  instance.on('scroll', ScrollTrigger.update)
-  const raf = (time: number) => instance.raf(time * 1000)
-  gsap.ticker.add(raf)
+  const tick = (time: number, deltaMs: number) => {
+    instance.raf(time * 1000)
+    if (drive === 'auto') return
+    const dt = Math.min(0.1, deltaMs / 1000)
+    const gap = feltOfScroll(instance.scroll) - shown
+    if (Math.abs(gap) < 1e-4) return
+    let move = gap * (1 - Math.exp(-dt * (drive === 'travel' ? 12 : 5)))
+    if (drive === 'wheel') move = Math.sign(move) * Math.min(Math.abs(move), journeySettings.topSpeed * dt)
+    shown += move
+    show(timeAt(shown))
+  }
+  gsap.ticker.add(tick)
   gsap.ticker.lagSmoothing(0)
 
-  const trigger = ScrollTrigger.create({
-    trigger: track,
-    start: 'top top',
-    end: 'bottom bottom',
-    animation: masterTimeline,
-    scrub: journeySettings.scrub,
-  })
-
   return () => {
-    trigger.kill()
-    gsap.ticker.remove(raf)
+    gsap.ticker.remove(tick)
     instance.destroy()
     if (lenis === instance) lenis = null
   }
 }
 
-/** Converts between scroll position and timeline time (the target, before scrub smoothing). */
-export function timeToScroll(t: number): number {
-  return lenis ? (t / totalDuration) * lenis.limit : 0
-}
-export function scrollToTime(): number {
-  if (!lenis || lenis.limit === 0) return 0
-  return (lenis.targetScroll / lenis.limit) * totalDuration
+/** Converts between scroll position and timeline time. */
+export const timeToScroll = (t: number) => scrollOfFelt(feltAt(t))
+/** The time the scroll position asks for, which the picture may still be on its way to. */
+export const scrollToTime = () => (lenis ? timeAt(feltOfScroll(lenis.targetScroll)) : 0)
+/** Moves scroll and picture to time t at once. */
+export function seek(t: number) {
+  shown = feltAt(t)
+  lenis?.scrollTo(scrollOfFelt(shown), { immediate: true, force: true })
+  show(t)
 }
