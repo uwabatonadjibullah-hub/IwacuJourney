@@ -6,6 +6,7 @@ import { goToChapter, initChapterStops, initKeyboard, currentStopIndex } from '.
 import { useJourney } from './systems/useJourney'
 import { initSound, soundReport, soundStore, unlock } from './systems/audioDirector'
 import { autoplayStore, initAutoplay, pause, play } from './systems/autoplay'
+import { closeExhibit, initMuseum, museumStore, openExhibit, picker, stories } from './systems/museum'
 import EnterScreen from './ui/EnterScreen'
 import ChapterTitle from './ui/ChapterTitle'
 import ProgressRail from './ui/ProgressRail'
@@ -14,6 +15,8 @@ import Captions from './ui/Captions'
 import Controls from './ui/Controls'
 import ClosingCard from './ui/ClosingCard'
 import PlaceholderBadge from './ui/PlaceholderBadge'
+import MuseumHint from './ui/MuseumHint'
+import MuseumPanel from './ui/MuseumPanel'
 
 const isMobile = typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches
 
@@ -32,12 +35,13 @@ export default function App() {
   useEffect(() => {
     const stopScroll = initScroll()
     const stopSound = initSound()
+    const stopMuseum = initMuseum()
     const stopAutoplay = initAutoplay()
     const stopStops = initChapterStops()
     const stopKeys = initKeyboard({
-      onEscape: () => setMenuOpen((o) => !o),
+      onEscape: () => { if (museumStore.get().open >= 0) closeExhibit(); else setMenuOpen((o) => !o) },
       onEnterKey: () => { if (journeyStore.get().index === 0) enter() },
-      isMenuOpen: () => menuRef.current,
+      isMenuOpen: () => menuRef.current || museumStore.get().open >= 0,
     })
     if (import.meta.env.DEV) {
       // Test hooks for the Playwright checks. Not included in production builds.
@@ -45,10 +49,11 @@ export default function App() {
         __journey: {
           goToChapter, getTime, state: journeyStore.get, segments, currentStopIndex, seek, soundReport,
           sound: soundStore.get, playing: autoplayStore.get, play, pause,
+          museum: { open: openExhibit, close: closeExhibit, state: museumStore.get, stories, pick: (x: number, y: number) => picker.at(x, y), view: () => picker.view() },
         },
       })
     }
-    return () => { stopKeys(); stopStops(); stopAutoplay(); stopSound(); stopScroll() }
+    return () => { stopKeys(); stopStops(); stopAutoplay(); stopMuseum(); stopSound(); stopScroll() }
   }, [])
 
   return (
@@ -68,8 +73,10 @@ export default function App() {
       <ChapterTitle />
       <ClosingCard onReplay={replay} />
       <Captions />
-      <Controls canPlay={!onEnterScreen} onPlay={enter} onPause={pause} onMenu={() => { pause(); setMenuOpen(true) }} />
+      <Controls canPlay={!onEnterScreen} onPlay={() => { closeExhibit(false); enter() }} onPause={pause} onMenu={() => { closeExhibit(false); pause(); setMenuOpen(true) }} />
       <PlaceholderBadge />
+      <MuseumHint hidden={menuOpen} />
+      <MuseumPanel />
       <ProgressRail hidden={onEnterScreen} />
       <EnterScreen visible={onEnterScreen} onEnter={enter} onSkip={() => setMenuOpen(true)} />
       <ChapterMenu open={menuOpen} onClose={() => setMenuOpen(false)} />

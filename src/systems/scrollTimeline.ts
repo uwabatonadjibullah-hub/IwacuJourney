@@ -85,9 +85,9 @@ export const getFelt = () => shown
 
 /**
  * wheel: the visitor scrolls, at a held pace. travel: a jump to a chapter, free to move fast.
- * auto: autoplay moves the picture and the scroll bar follows.
+ * auto: autoplay moves the picture and the scroll bar follows. hold: a frame is open, and the journey waits.
  */
-export type Drive = 'wheel' | 'travel' | 'auto'
+export type Drive = 'wheel' | 'travel' | 'auto' | 'hold'
 let drive: Drive = 'wheel'
 export const setDrive = (d: Drive) => { drive = d }
 export const getDrive = () => drive
@@ -125,7 +125,7 @@ export function initScroll(): () => void {
   lenis = instance
   const tick = (time: number, deltaMs: number) => {
     instance.raf(time * 1000)
-    if (drive === 'auto') return
+    if (drive === 'auto' || drive === 'hold') return
     const dt = Math.min(0.1, deltaMs / 1000)
     const gap = feltOfScroll(instance.scroll) - shown
     if (Math.abs(gap) < 1e-4) return

@@ -36,14 +36,15 @@ for (const p of files) {
   })
 }
 
-// 3. Every string literal in the story config.
-const journey = join(root, 'src/config/journey.ts')
-readFileSync(journey, 'utf8').split('\n').forEach((line, i) => {
-  if (line.trim().startsWith('//') || line.trim().startsWith('*')) return
-  for (const m of line.matchAll(/'([^'\\]*(?:\\.[^'\\]*)*)'/g)) {
-    if (HYPHEN.test(m[1])) problems.push(`visible string: src/config/journey.ts:${i + 1} "${m[1]}"`)
-  }
-})
+// 3. Every string in the story config and the museum's words.
+for (const name of ['src/config/journey.ts', 'src/config/museum.ts']) {
+  readFileSync(join(root, name), 'utf8').split('\n').forEach((line, i) => {
+    if (/^(\/\/|\*|\/\*|import )/.test(line.trim())) return
+    for (const m of line.matchAll(/'([^'\\]*(?:\\.[^'\\]*)*)'|`([^`]*)`/g)) {
+      if (HYPHEN.test(m[1] ?? m[2])) problems.push(`visible string: ${name}:${i + 1} "${m[1] ?? m[2]}"`)
+    }
+  })
+}
 
 // 4. JSX text and visible attributes in components.
 for (const p of files.filter((f) => f.endsWith('.tsx'))) {
@@ -67,7 +68,7 @@ for (const m of html.matchAll(/<title>([^<]*)<\/title>|content="([^"]*)"/g)) {
 }
 
 // Placeholder report (information only).
-const placeholders = (readFileSync(journey, 'utf8').match(/placeholder: true|placeholderFields: draft/g) || []).length
+const placeholders = (['journey', 'museum'].map((n) => readFileSync(join(root, `src/config/${n}.ts`), 'utf8')).join('').match(/placeholder: true|placeholderFields: draft/g) || []).length
 
 if (problems.length) {
   console.error(`Dash check FAILED, ${problems.length} problem(s):`)
@@ -75,4 +76,4 @@ if (problems.length) {
   process.exit(1)
 }
 console.log(`Dash check passed: ${files.length} names and all visible strings are dash free.`)
-console.log(`Open placeholders in journey.ts: ${placeholders} (none may ship).`)
+console.log(`Open placeholders in the story and the museum: ${placeholders} (none may ship).`)

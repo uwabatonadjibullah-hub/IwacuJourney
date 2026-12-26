@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { chapters, uiText } from '../config/journey'
 import { goToChapter } from '../systems/chapterStops'
+import { closeExhibit } from '../systems/museum'
 import { useJourney } from '../systems/useJourney'
 
 /** Twelve dots on the right edge. Hover shows the chapter name; click travels there. */
@@ -22,7 +23,7 @@ export default function ProgressRail({ hidden }: { hidden: boolean }) {
               aria-current={i === index ? 'step' : undefined}
               aria-label={`${c.number} ${c.railLabel}`}
               tabIndex={hidden ? -1 : 0}
-              onClick={() => goToChapter(i)}
+              onClick={() => { closeExhibit(false); goToChapter(i) }}
             >
               <span className="railLabel">{c.railLabel}</span>
             </button>

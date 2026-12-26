@@ -131,8 +131,19 @@ export function narrationLeft(i: number): number {
 /** Where the drummers' sound is in its loop, so the drummers in the scene can keep to it. */
 export const drumPosition = () => scenes.get('drums')?.position ?? null
 
+/** While a frame is open the narrator waits: 'soft' keeps the piano, 'quiet' keeps silence. */
+let reading: 'soft' | 'quiet' | null = null
+export function setReading(r: typeof reading, wasTold = false) {
+  if (r && speaking) { heard = current; hush() }
+  reading = r
+  // Someone who has just read a great window does not need to hear its line as well.
+  const i = beatAt(getTime())
+  if (!r && wasTold && i >= 0) current = heard = i
+  inside = 0
+}
+
 function narrate(t: number, dt: number) {
-  if (!sheet) return
+  if (!sheet || reading) return
   const i = beatAt(t)
   // A beat begins once the picture has truly arrived, not when it only flies past.
   inside = i >= 0 ? inside + dt : 0
@@ -172,7 +183,7 @@ export function updateSound(dt: number) {
   if (!unlocked) return
 
   const { index } = locate(t)
-  const quiet = t > SILENCE[0] && t < SILENCE[1]
+  const quiet = reading === 'quiet' || (t > SILENCE[0] && t < SILENCE[1])
   const chapter = chapters[index]
   const here: Ambience = quiet ? 'none' : chapter.ambience
   const ducked = speaking || here === 'drums'
