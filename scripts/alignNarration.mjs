@@ -41,7 +41,7 @@ const cost = Array.from({ length: N }, () => Array(M + 1).fill(Infinity)), back 
 const fit = (i, a, b) => { const d = b - a; if (d <= 0.1) return 50; return 9 * Math.log(d / (want[i] * scale)) ** 2 }
 for (let i = 0; i < N; i++) for (let j = i === N - 1 ? M : 0; j < (i === N - 1 ? M + 1 : M); j++) {
   const end = j === M ? speechEnd : pauses[j][0]
-  const bonus = j === M ? 0 : -2.2 * Math.min(1.1, pauses[j][1] - pauses[j][0])
+  const bonus = j === M ? 0 : -3 * Math.min(1.1, pauses[j][1] - pauses[j][0])
   if (i === 0) { cost[0][j] = fit(0, speechStart, end) + bonus; continue }
   for (let k = 0; k < j && k < M; k++) { const c = cost[i - 1][k] + fit(i, pauses[k][1], end) + bonus; if (c < cost[i][j]) { cost[i][j] = c; back[i][j] = k } }
 }

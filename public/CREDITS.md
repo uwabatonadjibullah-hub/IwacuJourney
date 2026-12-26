@@ -27,7 +27,7 @@ The Convention Centre, Amahoro Stadium, BK Arena, the ingoro, the dancers and th
 
 | Files | Source | Licence |
 | --- | --- | --- |
-| audio/narrationFull | Generated with ElevenLabs, voice "Daniel", from the draft narration | Temporary. Made on a free plan, which does not allow commercial use. To be replaced by the final voice, or made again on a paid plan, before launch. |
+| audio/narrationFull | Generated with ElevenLabs, voice "Daniel, Young Deep African Narrative", from the draft narration | Temporary. Made on a free plan, which does not allow commercial use. To be replaced by the final voice, or made again on a paid plan, before launch. |
 | audio/pianoBed, ambienceSpace, ambienceWind, ambienceDrums, ambienceCity, ambienceForest | Original to this project, made in code by scripts/makeBeds.py | Temporary stand ins. The drums are not a recording of ingoma and are to be replaced by one before launch. |
 
 ## Video

@@ -3,330 +3,335 @@
  "beats": {
   "ch02": {
    "start": 0,
-   "end": 9.73,
+   "end": 9.44,
    "lines": [
     {
      "t": 0,
-     "end": 3.73,
+     "end": 3.64,
      "text": "Before the hills, before the drums, there was light."
     },
     {
-     "t": 4.35,
-     "end": 7.16,
+     "t": 4.22,
+     "end": 6.98,
      "text": "Light that crossed the dark for billions of years,"
     },
     {
-     "t": 7.41,
-     "end": 9.61,
+     "t": 7.23,
+     "end": 9.32,
      "text": "past stars that have no names."
     }
    ]
   },
   "ch03": {
-   "start": 10.11,
-   "end": 19.19,
+   "start": 9.66,
+   "end": 18.87,
    "lines": [
     {
-     "t": 10.17,
-     "end": 14.29,
+     "t": 9.72,
+     "end": 14.02,
      "text": "Among countless galaxies, one spiral turns slowly in the dark."
     },
     {
-     "t": 14.9,
-     "end": 19.07,
+     "t": 14.52,
+     "end": 18.75,
      "text": "In one of its arms, a small yellow star keeps a blue world warm."
     }
    ]
   },
   "ch04": {
-   "start": 19.49,
-   "end": 28.98,
+   "start": 19.16,
+   "end": 28.68,
    "lines": [
     {
-     "t": 19.55,
-     "end": 21.06,
+     "t": 19.22,
+     "end": 20.8,
      "text": "That world is ours."
     },
     {
-     "t": 21.58,
-     "end": 24.39,
+     "t": 21.25,
+     "end": 24.17,
      "text": "As it turns, Africa rises to meet us."
     },
     {
-     "t": 24.92,
-     "end": 26.18,
+     "t": 24.62,
+     "end": 25.92,
      "text": "Just south of the equator,"
     },
     {
-     "t": 26.33,
-     "end": 28.86,
+     "t": 26.11,
+     "end": 28.56,
      "text": "in the heart of the continent, lies Rwanda."
     }
    ]
   },
   "ch05": {
-   "start": 29.33,
-   "end": 36.67,
+   "start": 29.06,
+   "end": 36.54,
    "lines": [
     {
-     "t": 29.39,
-     "end": 32.1,
+     "t": 29.12,
+     "end": 31.89,
      "text": "Rwanda, the land of a thousand hills."
     },
     {
-     "t": 32.72,
-     "end": 36.55,
+     "t": 32.52,
+     "end": 36.42,
      "text": "Morning mist rests in the valleys, and every hill holds a story."
     }
    ]
   },
   "ch06": {
-   "start": 37.01,
-   "end": 48.61,
+   "start": 36.87,
+   "end": 48.94,
    "lines": [
     {
-     "t": 37.07,
-     "end": 40.24,
+     "t": 36.93,
+     "end": 40.17,
      "text": "Here, culture is carried in the hands and in the heart."
     },
     {
      "t": 40.7,
-     "end": 44.25,
+     "end": 44.3,
      "text": "Women weave uduseke, baskets of patience and meaning."
     },
     {
-     "t": 44.56,
-     "end": 48.49,
+     "t": 44.65,
+     "end": 48.82,
      "text": "The intore dance with pride, and the ingoma speak across the hills."
     }
    ]
   },
   "ch07": {
-   "start": 48.86,
-   "end": 57.28,
+   "start": 49.33,
+   "end": 60.43,
    "lines": [
     {
-     "t": 48.92,
-     "end": 52.47,
+     "t": 49.39,
+     "end": 52.74,
      "text": "On a hill in Nyanza stands the ingoro, the royal palace."
     },
     {
-     "t": 52.76,
-     "end": 55.65,
-     "text": "Its woven walls remember the kings who lived within."
+     "t": 53.03,
+     "end": 56.04,
+     "text": "For centuries the royal court moved from hill to hill."
     },
     {
-     "t": 56.12,
-     "end": 57.16,
+     "t": 56.49,
+     "end": 58.87,
+     "text": "Here, at Nyanza, it came to rest."
+    },
+    {
+     "t": 59.35,
+     "end": 60.31,
      "text": "Let us step inside."
     }
    ]
   },
   "ch08": {
-   "start": 57.58,
-   "end": 59.92,
+   "start": 60.86,
+   "end": 63.21,
    "lines": [
     {
-     "t": 57.64,
-     "end": 59.8,
+     "t": 60.92,
+     "end": 63.09,
      "text": "Walk with us through the story of a nation."
     }
    ]
   },
   "frame01": {
-   "start": 60.22,
-   "end": 64.39,
+   "start": 63.58,
+   "end": 67.44,
    "lines": [
     {
-     "t": 60.28,
-     "end": 64.27,
+     "t": 63.64,
+     "end": 67.32,
      "text": "It began with a kingdom, founded on these hills many centuries ago."
     }
    ]
   },
   "frame02": {
-   "start": 64.57,
-   "end": 69.98,
+   "start": 67.69,
+   "end": 72.64,
    "lines": [
     {
-     "t": 64.63,
-     "end": 66.98,
-     "text": "At the ingoro, the Mwami held court,"
+     "t": 67.75,
+     "end": 71.18,
+     "text": "At court, the king and the queen mother ruled among advisers,"
     },
     {
-     "t": 67.21,
-     "end": 69.86,
-     "text": "surrounded by advisers, poets and drummers."
+     "t": 71.36,
+     "end": 72.52,
+     "text": "poets and drummers."
     }
    ]
   },
   "frame03": {
-   "start": 70.13,
-   "end": 75.05,
+   "start": 72.77,
+   "end": 77.62,
    "lines": [
     {
-     "t": 70.19,
-     "end": 72.57,
+     "t": 72.83,
+     "end": 75.16,
      "text": "Under Mwami Kigeli IV Rwabugiri,"
     },
     {
-     "t": 72.79,
-     "end": 74.93,
+     "t": 75.4,
+     "end": 77.5,
      "text": "the kingdom grew to its widest reach."
     }
    ]
   },
   "frame04": {
-   "start": 75.35,
-   "end": 80.22,
+   "start": 77.92,
+   "end": 82.96,
    "lines": [
     {
-     "t": 75.41,
-     "end": 77.69,
+     "t": 77.98,
+     "end": 80.41,
      "text": "Then came the colonial period, and with it,"
     },
     {
-     "t": 77.86,
-     "end": 80.1,
+     "t": 80.58,
+     "end": 82.84,
      "text": "divisions that would cost the nation dearly."
     }
    ]
   },
   "frame05": {
-   "start": 80.56,
-   "end": 84.64,
+   "start": 83.3,
+   "end": 87.33,
    "lines": [
     {
-     "t": 80.62,
-     "end": 84.52,
+     "t": 83.36,
+     "end": 87.21,
      "text": "On 1 July 1962, Rwanda became independent."
     }
    ]
   },
   "frame06": {
-   "start": 84.91,
-   "end": 92.14,
+   "start": 87.54,
+   "end": 94.85,
    "lines": [
     {
-     "t": 84.97,
-     "end": 86.15,
+     "t": 87.6,
+     "end": 88.89,
      "text": "In one hundred days,"
     },
     {
-     "t": 86.39,
-     "end": 90.82,
+     "t": 89.06,
+     "end": 93.4,
      "text": "the 1994 Genocide against the Tutsi took more than one million lives."
     },
     {
-     "t": 91.24,
-     "end": 92.02,
+     "t": 93.91,
+     "end": 94.73,
      "text": "We remember them."
     }
    ]
   },
   "frame07": {
-   "start": 92.47,
-   "end": 97.17,
+   "start": 95.24,
+   "end": 100.15,
    "lines": [
     {
-     "t": 92.53,
-     "end": 95.23,
+     "t": 95.3,
+     "end": 98.2,
      "text": "From the deepest loss, Rwandans chose unity,"
     },
     {
-     "t": 95.45,
-     "end": 97.05,
+     "t": 98.42,
+     "end": 100.03,
      "text": "and began to rebuild together."
     }
    ]
   },
   "frame08": {
-   "start": 97.4,
-   "end": 99.83,
+   "start": 100.37,
+   "end": 102.69,
    "lines": [
     {
-     "t": 97.46,
-     "end": 99.71,
+     "t": 100.43,
+     "end": 102.57,
      "text": "And today, a nation looks forward."
     }
    ]
   },
   "ch09": {
-   "start": 100.09,
-   "end": 103.43,
+   "start": 103.08,
+   "end": 106.31,
    "lines": [
     {
-     "t": 100.15,
-     "end": 103.31,
+     "t": 103.14,
+     "end": 106.19,
      "text": "Through that last frame, the story opens into today."
     }
    ]
   },
   "ch10": {
-   "start": 103.71,
-   "end": 112.35,
+   "start": 106.62,
+   "end": 115.52,
    "lines": [
     {
-     "t": 103.77,
-     "end": 105.56,
+     "t": 106.68,
+     "end": 108.45,
      "text": "Kigali glows at golden hour."
     },
     {
-     "t": 105.83,
-     "end": 109.72,
+     "t": 108.76,
+     "end": 112.69,
      "text": "The Kigali Convention Centre, Amahoro Stadium, BK Arena."
     },
     {
-     "t": 110.01,
-     "end": 112.23,
+     "t": 113.08,
+     "end": 115.4,
      "text": "A city built on hope and hard work."
     }
    ]
   },
   "ch11": {
-   "start": 112.53,
-   "end": 116.09,
+   "start": 115.77,
+   "end": 119.3,
    "lines": [
     {
-     "t": 112.59,
-     "end": 115.97,
+     "t": 115.83,
+     "end": 119.18,
      "text": "In the north, the Virunga volcanoes rise above the clouds."
     }
    ]
   },
   "ch11Second": {
-   "start": 116.17,
-   "end": 121,
+   "start": 119.41,
+   "end": 124.16,
    "lines": [
     {
-     "t": 116.23,
-     "end": 118.44,
+     "t": 119.47,
+     "end": 121.57,
      "text": "In their forests live the mountain gorillas,"
     },
     {
-     "t": 118.62,
-     "end": 120.88,
+     "t": 121.76,
+     "end": 124.04,
      "text": "protected by the people who share this land."
     }
    ]
   },
   "ch12": {
-   "start": 121.33,
-   "end": 126.84,
+   "start": 124.45,
+   "end": 129.73,
    "lines": [
     {
-     "t": 121.39,
-     "end": 124.36,
+     "t": 124.51,
+     "end": 127.37,
      "text": "From the stars to the hills, this is Rwanda."
     },
     {
-     "t": 124.84,
-     "end": 125.81,
+     "t": 127.8,
+     "end": 128.73,
      "text": "Murakaza neza."
     },
     {
-     "t": 126.21,
-     "end": 126.72,
+     "t": 129.1,
+     "end": 129.61,
      "text": "Welcome."
     }
    ]
