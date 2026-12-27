@@ -420,7 +420,8 @@ export class World {
       r.render(s.scene, this.camera)
     }
     // 3. Kigali first, then the hall in front of it: the last frame is a hole in the wall.
-    if (this.kigali && t > 153 && t < STAGE_SWAP) {
+    // It is drawn only once the light in that frame begins to clear (hall.ts, the veil).
+    if (this.kigali && t > 155.4 && t < STAGE_SWAP) {
       const s = this.kigali
       s.sun.shadow.autoUpdate = t > 172 || Math.abs(t - 156) < 1.5
       const cam = this.camera
