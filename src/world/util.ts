@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { file, picture } from '../systems/preload'
 
 export const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x))
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t
@@ -135,21 +136,21 @@ export const noiseTexture = (() => {
   return t
 })()
 
-const texLoader = new THREE.TextureLoader()
 export const mobile = typeof window !== 'undefined' && window.matchMedia('(max-width: 767px), (pointer: coarse)').matches
 
 /** Loads a picture for the 3D world. Phones get a half size copy to save memory. */
 export function loadColour(url: string, srgb = true): THREE.Texture {
-  const t = texLoader.load(url, (tx) => {
-    const im = tx.image as HTMLImageElement
+  const t = new THREE.Texture()
+  void picture(url).then((im) => {
+    t.image = im
     if (mobile && im.width > 1024) {
       const c = document.createElement('canvas')
       c.width = im.width / 2
       c.height = im.height / 2
       c.getContext('2d')!.drawImage(im, 0, 0, c.width, c.height)
-      tx.image = c as unknown as HTMLImageElement
-      tx.needsUpdate = true
+      t.image = c
     }
+    t.needsUpdate = true
   })
   t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace
   t.anisotropy = 8
@@ -159,7 +160,7 @@ export function loadColour(url: string, srgb = true): THREE.Texture {
 export interface Raster { box: number[]; n: number; h: Float32Array }
 /** Reads a baked elevation picture back into metres. */
 export async function loadHeights(name: string, box: number[]): Promise<Raster> {
-  const blob = await (await fetch(`/earth/${name}Height.png`)).blob()
+  const blob = await (await fetch(await file(`/earth/${name}Height.webp`))).blob()
   const bmp = await createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })
   const c = document.createElement('canvas')
   c.width = bmp.width

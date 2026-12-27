@@ -9,6 +9,7 @@ import { wallFrames } from '../config/museum'
 import atlas from '../config/museumAtlas.json'
 import { inAir } from './air'
 import { screenTexture, strawTexture, vertexPaint } from './props'
+import { picture } from '../systems/preload'
 import { clamp, instanced, lerp, loadColour, mat, merge, paint, smooth, track } from './util'
 
 /** Distance between one great window and the next. The pictures on the walls hang in between. */
@@ -185,7 +186,7 @@ export class Hall {
   private mirror: THREE.Object3D
   private pictures!: THREE.ShaderMaterial
   private halo!: THREE.MeshBasicMaterial
-  private opened!: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>
+  opened!: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>
   /** Which exhibit the pointer is on, by its place in `exhibits`. */
   hot = -1
   private warmth = 0
@@ -364,7 +365,7 @@ export class Hall {
     glow.renderOrder = 1
     g.add(new THREE.Mesh(merge(wood), vertexPaint({ rough: 0.42, metal: 0.2 })), new THREE.Mesh(merge(glass), this.pictures), new THREE.Mesh(merge(signs), signMat), glow)
     // The full picture, laid over the small one while a frame is open.
-    this.opened = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0 }))
+    this.opened = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, map: new THREE.DataTexture(new Uint8Array(4), 1, 1) }))
     this.opened.visible = false
     this.group.add(this.opened)
     return g
@@ -391,7 +392,9 @@ export class Hall {
     }
     const have = this.sharp.get(e.id)
     if (have) { lay(have); return }
-    new THREE.TextureLoader().load(`/museum/${e.id}.webp`, (t) => {
+    void picture(`/museum/${e.id}.webp`).then((im) => {
+      const t = new THREE.Texture(im)
+      t.needsUpdate = true
       t.colorSpace = THREE.SRGBColorSpace
       t.anisotropy = 8
       this.sharp.set(e.id, t)

@@ -3,6 +3,7 @@ import { Canvas } from '@react-three/fiber'
 import WorldView from './world/WorldView'
 import { initScroll, getTime, journeyStore, seek, segments, trackPixels } from './systems/scrollTimeline'
 import { goToChapter, initChapterStops, initKeyboard, currentStopIndex } from './systems/chapterStops'
+import { isReady, loadStore } from './systems/preload'
 import { useJourney } from './systems/useJourney'
 import { initSound, soundReport, soundStore, unlock } from './systems/audioDirector'
 import { autoplayStore, initAutoplay, pause, play } from './systems/autoplay'
@@ -26,6 +27,7 @@ export default function App() {
   menuRef.current = menuOpen
   const { index, phase } = useJourney()
   const playing = useSyncExternalStore(autoplayStore.subscribe, autoplayStore.get)
+  const ready = useSyncExternalStore(loadStore.subscribe, isReady)
   const onEnterScreen = index === 0 && phase !== 'leave' && !playing
 
   // Enter, Play and Replay are clicks or key presses, so sound may begin here.
@@ -39,15 +41,15 @@ export default function App() {
     const stopAutoplay = initAutoplay()
     const stopStops = initChapterStops()
     const stopKeys = initKeyboard({
-      onEscape: () => { if (museumStore.get().open >= 0) closeExhibit(); else setMenuOpen((o) => !o) },
+      onEscape: () => { if (!isReady()) return; if (museumStore.get().open >= 0) closeExhibit(); else setMenuOpen((o) => !o) },
       onEnterKey: () => { if (journeyStore.get().index === 0) enter() },
-      isMenuOpen: () => menuRef.current || museumStore.get().open >= 0,
+      isMenuOpen: () => !isReady() || menuRef.current || museumStore.get().open >= 0,
     })
     if (import.meta.env.DEV) {
       // Test hooks for the Playwright checks. Not included in production builds.
       Object.assign(window, {
         __journey: {
-          goToChapter, getTime, state: journeyStore.get, segments, currentStopIndex, seek, soundReport,
+          ready: isReady, goToChapter, getTime, state: journeyStore.get, segments, currentStopIndex, seek, soundReport,
           sound: soundStore.get, playing: autoplayStore.get, play, pause,
           museum: { open: openExhibit, close: closeExhibit, state: museumStore.get, stories, pick: (x: number, y: number) => picker.at(x, y), view: () => picker.view() },
         },
@@ -73,7 +75,7 @@ export default function App() {
       <ChapterTitle />
       <ClosingCard onReplay={replay} />
       <Captions />
-      <Controls canPlay={!onEnterScreen} onPlay={() => { closeExhibit(false); enter() }} onPause={pause} onMenu={() => { closeExhibit(false); pause(); setMenuOpen(true) }} />
+      {ready && <Controls canPlay={!onEnterScreen} onPlay={() => { closeExhibit(false); enter() }} onPause={pause} onMenu={() => { closeExhibit(false); pause(); setMenuOpen(true) }} />}
       <PlaceholderBadge />
       <MuseumHint hidden={menuOpen} />
       <MuseumPanel />

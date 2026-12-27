@@ -97,6 +97,17 @@ button { font-family: inherit; }
   color: var(--quietText);
 }
 
+/* The loading line stands where the Enter button will be, so nothing moves when it is done. */
+.enterStart { min-height: 128px; }
+.enterReady { display: flex; flex-direction: column; align-items: center; animation: arrive 0.9s ease both; }
+@keyframes arrive { from { opacity: 0; } }
+.loading { display: flex; flex-direction: column; align-items: center; }
+.loadingLabel { margin: 0 0 16px; font-weight: 600; font-size: 13px; letter-spacing: 0.06em; }
+.loadingBar { width: min(280px, 70vw); height: 2px; background: rgba(244, 239, 230, 0.18); overflow: hidden; }
+.loadingBar span { display: block; height: 100%; background: var(--sun); transform-origin: left; transition: transform 0.4s ease; }
+.loadingPercent { margin: 12px 0 0; font-weight: 300; font-size: 14px; font-variant-numeric: tabular-nums; color: var(--quietText); }
+.loading .scrollHint { margin-top: 16px; }
+
 .skipIntro {
   position: absolute;
   bottom: 28px;

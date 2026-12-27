@@ -9,6 +9,7 @@
 import gsap from 'gsap'
 import Lenis from 'lenis'
 import { chapters, journeySettings } from '../config/journey'
+import { isReady, loadStore } from './preload'
 import { feltAt, feltLength, timeAt, totalDuration } from './pace'
 
 export { totalDuration }
@@ -76,6 +77,9 @@ export const journeyStore = {
   get: () => state,
 }
 
+/** Until everything has loaded the journey waits at its beginning, whatever the wheel or the scroll bar does. */
+let waiting = !isReady()
+
 let lenis: Lenis | null = null
 export const getLenis = () => lenis
 
@@ -123,7 +127,16 @@ export function initScroll(): () => void {
     },
   })
   lenis = instance
+  const begin = () => {
+    if (!waiting || !isReady()) return
+    waiting = false
+    instance.start()
+    seek(0)
+  }
+  if (waiting) instance.stop()
+  const off = loadStore.subscribe(begin)
   const tick = (time: number, deltaMs: number) => {
+    if (waiting) return
     instance.raf(time * 1000)
     if (drive === 'auto' || drive === 'hold') return
     const dt = Math.min(0.1, deltaMs / 1000)
@@ -138,6 +151,7 @@ export function initScroll(): () => void {
   gsap.ticker.lagSmoothing(0)
 
   return () => {
+    off()
     gsap.ticker.remove(tick)
     instance.destroy()
     if (lenis === instance) lenis = null

@@ -18,6 +18,12 @@ export const site = {
   enterLabel: 'Enter',
   scrollHint: 'Scroll to begin, or press Enter to let the journey play',
   skipIntroLabel: 'Skip intro',
+  loadingLabel: 'Loading the journey',
+  preparingLabel: 'Preparing the view',
+  loadingNote: 'Everything loads first, so your flight stays smooth',
+  stoppedLabel: 'The connection was lost',
+  stoppedNote: 'What has already arrived is kept',
+  retryLabel: 'Try again',
   closingLine: 'From the stars to the hills, this is Rwanda.',
   replayLabel: 'Replay',
   placeholder: true, // title and tagline are not final

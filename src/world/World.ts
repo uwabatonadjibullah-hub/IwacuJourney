@@ -67,6 +67,9 @@ const cloudBank = (n: number, seed: number, spread: number, y0: number, y1: numb
   return out.sort((p, q) => p.p[1] - q.p[1])
 }
 
+/** Moments that between them show everything there is. */
+const WARM = [10, 24, 34, 37, 39, 41, 46, 54, 62, 70, 78, 88, 100, 110, 116, 130, 146, 151, 157, 165, 171, 174, 182, 192, 197, 200, 206, 212, 220, 227]
+
 export class World {
   camera = new THREE.PerspectiveCamera(60, 1, 0.1, 1e4)
   private spaceCam = new THREE.PerspectiveCamera(60, 1, 0.01, 1e4)
@@ -94,7 +97,6 @@ export class World {
   /** Development and testing: what was drawn last. */
   info = { stage: '', alt: 0, calls: 0, triangles: 0, ready: false }
   private aspect = 1
-  private warm: Array<() => void> = []
 
   constructor(private gl: THREE.WebGLRenderer) {
     gl.autoClear = false
@@ -161,8 +163,34 @@ export class World {
     this.virunga.low = this.clouds(cloudBank(mobile ? 60 : 150, 29, 6500, -420, 60, 200, 560, 0.34, 900).concat(cloudBank(mobile ? 14 : 34, 31, 90, 1, 9, 5, 14, 0.16, 14)), this.virunga)
     linkStages(S, (x, z) => vr.height(x, z))
     this.info.ready = true
-    // Compile ahead of time so nothing stutters on the way.
-    this.warm = [this.nyanza.scene, this.hallScene, this.kigali.scene, this.virunga.scene].map((s) => () => void this.gl.compileAsync(s, this.camera))
+  }
+
+  /**
+   * Draws every place once, out of sight, so that shapes, pictures and shaders are already on the graphics card
+   * when the visitor gets there. Each hidden drawing is covered by the stars before the screen can show it.
+   */
+  async prepare(report: (share: number) => void): Promise<void> {
+    const scenes = [this.nyanza!.scene, this.hallScene, this.kigali!.scene, this.virunga!.scene]
+    // The shaders first, side by side where the browser can, in the form the drawing passes use.
+    for (const [i, s] of scenes.entries()) {
+      this.gl.setRenderTarget(this.composer.readBuffer)
+      const done = this.gl.compileAsync(s, this.camera)
+      this.gl.setRenderTarget(null)
+      await done
+      report((0.4 * (i + 1)) / scenes.length)
+    }
+    // Nothing may be skipped for being out of view this time.
+    const culled: THREE.Object3D[] = []
+    for (const s of scenes) s.traverse((o) => { if (o.frustumCulled) { culled.push(o); o.frustumCulled = false } })
+    this.hall!.opened.visible = true
+    for (const [i, t] of WARM.entries()) {
+      this.frame(t, 0, 0)
+      this.frame(0, 0, 0)
+      report(0.4 + (0.6 * (i + 1)) / WARM.length)
+      await new Promise((r) => setTimeout(r, 0))
+    }
+    this.hall!.opened.visible = false
+    for (const o of culled) o.frustumCulled = true
   }
 
   private clouds(list: Puff[], s: Stage) {
@@ -226,7 +254,6 @@ export class World {
 
   /** Moves everything to timeline time t. `time` is the wall clock, `dt` the seconds since the last frame. */
   frame(t: number, time: number, dt: number) {
-    if (this.info.ready && this.warm.length && time % 0.2 < 0.1) this.warm.shift()!()
     // Until the ground has loaded, wait among the stars.
     if (!this.info.ready) t = Math.min(t, 34)
     this.t = t

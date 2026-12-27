@@ -1,6 +1,8 @@
 /** Shared solid objects: people, drums, baskets, trees, woven surfaces. */
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
+import { file } from '../systems/preload'
 import { inAir } from './air'
 import { instanced, mat, merge, paint, rng } from './util'
 
@@ -8,7 +10,7 @@ export type Parts = Record<string, THREE.BufferGeometry>
 let partsPromise: Promise<Parts> | null = null
 /** The sculpted figures, one geometry per limb with its origin at the joint. */
 export function loadParts(): Promise<Parts> {
-  return (partsPromise ??= new GLTFLoader().loadAsync('/models/figures.glb').then((gltf) => {
+  return (partsPromise ??= file('/models/figures.glb').then((at) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(at)).then((gltf) => {
     const out: Parts = {}
     gltf.scene.updateMatrixWorld(true)
     gltf.scene.traverse((o) => {
