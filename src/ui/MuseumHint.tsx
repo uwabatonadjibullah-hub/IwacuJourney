@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { chapters, uiText } from '../config/journey'
-import { SILENCE } from '../systems/beats'
+import { QUIET } from '../world/hall'
+import { clamp } from '../world/util'
 import { museumStore, nearestExhibit, openExhibit, stories } from '../systems/museum'
 import { getTime } from '../systems/scrollTimeline'
 import { useJourney } from '../systems/useJourney'
@@ -18,7 +19,7 @@ export default function MuseumHint({ hidden }: { hidden: boolean }) {
 
   useEffect(() => {
     if (!inside) { setListing(false); return }
-    const look = window.setInterval(() => { const t = getTime(); setSilent(t > SILENCE[0] && t < SILENCE[1]) }, 200)
+    const look = window.setInterval(() => { const t = getTime(); setSilent(clamp(t, QUIET[0] - 1.5, QUIET[1] + 0.6) === t) }, 200)
     return () => window.clearInterval(look)
   }, [inside])
   useEffect(() => { if (!visible) setListing(false) }, [visible])

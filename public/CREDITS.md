@@ -21,7 +21,7 @@ NASA asks that its material is credited and not used to imply endorsement.
 
 ## Museum pictures
 
-Photographs and old pictures come from Wikimedia Commons, made smaller. The pictures in the book History of Rwanda belong to other publishers and are not used. Creative Commons credits must stay on the live site (they are shown under each story). Licences are given at https://creativecommons.org/licenses/. The owner should confirm them before launch.
+Photographs and old pictures come from Wikimedia Commons, made smaller; some are cropped, and the colours of those in the walk of one hundred days are softened. The pictures in the book History of Rwanda belong to other publishers and are not used. Creative Commons credits must stay on the live site (they are shown under each story). Licences are given at https://creativecommons.org/licenses/. The owner should confirm them before launch.
 
 | File | Source | Author | Licence |
 | --- | --- | --- | --- |
@@ -44,14 +44,24 @@ Photographs and old pictures come from Wikimedia Commons, made smaller. The pict
 | museum/gacaca | https://commons.wikimedia.org/wiki/File:Gacaca_trial.jpg | Scott Chacon from Dublin, CA, USA | CC BY 2.0 |
 | museum/homecoming | https://commons.wikimedia.org/wiki/File:Rwanda_Classroom.jpg | Colleen Taugher from Lewiston Idaho, USA | CC BY 2.0 |
 | museum/women | https://commons.wikimedia.org/wiki/File:Kigali_celebration_for_the_women_of_Rwandan_Women_Rising_(35426418905).jpg | Inclusive Security | CC BY 2.0 |
+| museum/nightSix | https://commons.wikimedia.org/wiki/File:The_view_across_Kigali_in_Rwanda_at_night.jpg | Cyr~commonswiki | CC BY-SA 3.0 |
+| museum/aprilSeven | https://commons.wikimedia.org/wiki/File:Belgian_Peacekeepers_Memorial_2022.jpg | Yakov Fedorov | CC BY-SA 4.0 |
+| museum/firstWeek | https://commons.wikimedia.org/wiki/File:Kigali_1994.jpg | U.S. Defense Mapping Agency (DMA) | PDM, Public domain |
+| museum/refuge | https://commons.wikimedia.org/wiki/File:NyarubuyeGenocideMemorial06.jpg | J. Nicolas K. Y. | CC BY 4.0 |
+| museum/butare | https://commons.wikimedia.org/wiki/File:Murambi_Genocide_Memorial_181.jpg | Score Beethoven | CC BY-SA 4.0 |
+| museum/worldLeaves | https://commons.wikimedia.org/wiki/File:Belgian_Peacekeepers_Memorial_camp_Kigali.jpg | Jim Joel | CC BY-SA 4.0 |
+| museum/advance | https://commons.wikimedia.org/wiki/File:The_parliament_of_Rwanda_in_Kigali_stands_a_tall,_scarred_with_gunshot_holes_and_grenade_wounds.jpg | Jim Joel | CC BY-SA 4.0 |
+| museum/june | https://commons.wikimedia.org/wiki/File:French_Milouf_DF-ST-99-06112.JPEG | DoD photo by: SSGT ANDY DUNAWAY | Public domain |
+| museum/julyFour | https://commons.wikimedia.org/wiki/File:Weapon_2.jpg | Jacques NIYIGENA | CC BY-SA 4.0 |
+| museum/afterwards | https://commons.wikimedia.org/wiki/File:Rwanda1994-SeparatedChildren_CICR-ICRC-archives-Satign_RomanDeckert09062020.jpg | RomanDeckert | CC BY-SA 4.0 |
 | museum/frame01 | https://commons.wikimedia.org/wiki/File:Rwandan_landscape_(2043961448).jpg | Joachim Huber from Switzerland | CC BY-SA 2.0 |
-| museum/frame02 | https://commons.wikimedia.org/wiki/File:Ingoma_z'_umwami.jpg | Muhirehussein12 | CC BY-SA 4.0 |
+| museum/frame02 | https://commons.wikimedia.org/wiki/File:Rwanda_Nyanza_Mwami_Palace.jpg | Amakuru | CC BY-SA 3.0 |
 | museum/frame03 | https://commons.wikimedia.org/wiki/File:Mwami_Kigeri_IV_Rwabugiri.jpg | Anonymous Unknown author | PDM, Public domain |
 | museum/frame04 | https://commons.wikimedia.org/wiki/File:Kolonel_Molitor_in_Kigali.jpg | unknown (from army) | PD-1923, Public domain |
 | museum/frame05 | https://commons.wikimedia.org/wiki/File:Gaspard_Cyimana,_Gregoire_Kayibanda,_Soapy_Williams,_and_John_Kennedy.jpg | Abbie Rowe - White House Photographer | PDM, Public domain |
-| museum/frame07 | https://commons.wikimedia.org/wiki/File:Ndi_Umunyarwanda_monument.jpg | Musindi250 | CC BY-SA 4.0 |
+| museum/frame07 | https://commons.wikimedia.org/wiki/File:Umuganda.jpg | Masako Kato | CC BY-SA 4.0 |
 
-Drawn for this project: museum/firstPeople, ironAndClay, clans, identityCards, exile1959, exclusion, warnings, rescuers. museum/wall holds small copies of all the wall pictures.
+Drawn for this project: museum/firstPeople, ironAndClay, clans, identityCards, exile1959, exclusion, warnings, rescuers. museum/wall holds small copies of all the wall pictures, and museum/great copies of the pictures in the great frames.
 
 ## 3D models
 

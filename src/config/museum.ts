@@ -18,8 +18,6 @@ export interface MuseumFrame {
   text: string[]
   source: string
   picture?: MuseumPicture
-  /** Show the picture beside the words. The great windows need this; wall pictures are already on the wall. */
-  inPanel?: boolean
   /** Shown plainly, without movement. */
   quiet?: boolean
   placeholder: boolean
@@ -27,7 +25,8 @@ export interface MuseumFrame {
 
 const book = (pages: string) => `Based on History of Rwanda, NURC, Kigali, 2016, pages ${pages}`
 
-/** Pictures on the walls, in walking order. `after` is how many of the great windows come before it. */
+/** Pictures on the walls, in walking order. `after` is how many of the great frames come before it.
+ * The ones after the sixth are the walk of one hundred days, in the order of the days. */
 export const wallFrames: Array<MuseumFrame & { after: number }> = [
   {
     id: 'land', after: 0, title: 'A land of hills',
@@ -240,17 +239,77 @@ export const wallFrames: Array<MuseumFrame & { after: number }> = [
     source: book('483, 500, 512 and 533'), placeholder: true,
   },
   {
-    id: 'bisesero', after: 6, title: 'The hills of Bisesero', date: 'April to June 1994', quiet: true,
+    id: 'nightSix', after: 6, title: 'The night of 6 April', date: '6 April 1994', quiet: true,
+    text: [
+      'In the evening of 6 April 1994, the plane carrying the presidents of Rwanda and Burundi was shot down near the airport of Kigali.',
+      'That same night, from about nine o’clock, soldiers of the presidential guard surrounded whole neighbourhoods. They began to kill Tutsi families, and leaders who opposed them.',
+      'The attack on the plane was not the cause. It was used as a pretext. The plan, the lists of names and the weapons had been prepared long before.',
+    ],
+    picture: { file: 'nightSix', caption: 'Kigali at night, photographed in 2020', credit: 'Photograph by Tom Corser, CC BY SA 3.0, Wikimedia Commons' },
+    source: book('509 to 514 and 524'), placeholder: true,
+  },
+  {
+    id: 'aprilSeven', after: 6, title: 'The first day', date: '7 April 1994', quiet: true,
+    text: [
+      'In the first hours of 7 April, leaders who stood in the way of the killers were murdered, many of them with their families. Prime Minister Agathe Uwilingiyimana was one of them.',
+      'Ten Belgian peacekeepers, sent to protect her, were taken to this camp in Kigali and killed.',
+      'By the middle of the morning the killing had reached other regions. A radio station read out the names of people to be hunted.',
+    ],
+    picture: { file: 'aprilSeven', caption: 'The wall at Camp Kigali where ten Belgian peacekeepers died. It is now a memorial', credit: 'Photograph by Yakov Fedorov, CC BY SA 4.0, Wikimedia Commons' },
+    source: `${book('509, 515, 525 and 526')}. The place where the peacekeepers died is added from general knowledge`, placeholder: true,
+  },
+  {
+    id: 'firstWeek', after: 6, title: 'The first week', date: '8 to 11 April 1994', quiet: true,
+    text: [
+      'On 8 and 9 April a new government took power. All its ministers came from groups that supported the genocide.',
+      'Barriers closed the roads. At each one, people had to show the identity card that named them Hutu, Tutsi or Twa. For a Tutsi, that one word meant death.',
+      'On 9 April the Rwandan Patriotic Front proposed that its soldiers, the army and the United Nations act together to stop the killing, with 300 men each. The army refused.',
+    ],
+    picture: { file: 'firstWeek', caption: 'Kigali on a map printed in 1994', credit: 'United States Defense Mapping Agency, public domain, Wikimedia Commons' },
+    source: book('516, 518, 525 and 554'), placeholder: true,
+  },
+  {
+    id: 'refuge', after: 6, title: 'Places of refuge', date: '12 April to 1 May 1994', quiet: true,
+    text: [
+      'Families ran to places that had always been safe: churches, schools, health centres, stadiums. Officials told them to gather there, and promised to protect them.',
+      'It was a trap. From the middle of April these places were surrounded and attacked. Ntarama, Nyamata, Nyarubuye, Kibeho, Nyange, Murambi: Rwanda will not forget these names.',
+      'Many of them are memorials today. People come to be silent, and to remember who was there.',
+    ],
+    picture: { file: 'refuge', caption: 'The memorial and the church at Nyarubuye, in the east', credit: 'Photograph by J. Nicolas K. Y., CC BY 4.0, Wikimedia Commons' },
+    source: book('523 and 526 to 528'), placeholder: true,
+  },
+  {
+    id: 'butare', after: 6, title: 'The governor who said no', date: '16 to 26 April 1994', quiet: true,
+    text: [
+      'For ten days one province held out. Jean Baptiste Habyalimana, the governor of Butare, kept his people safe while the killing spread all around them.',
+      'On 16 April he was removed from his post. He was later killed.',
+      'Soldiers of the presidential guard were sent to Butare. In the single week from 19 to 26 April, the province lost more than 150,000 Tutsi.',
+    ],
+    picture: { file: 'butare', caption: 'The memorial at Murambi, in the south', credit: 'Photograph by Score Beethoven, CC BY SA 4.0, Wikimedia Commons' },
+    source: `${book('517')}. The death of the governor is added from general knowledge`, placeholder: true,
+  },
+  {
+    id: 'worldLeaves', after: 6, title: 'The world turns away', date: '21 April 1994', quiet: true,
+    text: [
+      'When it began, 2,534 United Nations peacekeepers were in Rwanda. Their commander asked for more soldiers, and for the right to stop the killing.',
+      'On 21 April the Security Council decided the opposite. Most of the peacekeepers were withdrawn, and only 270 were to remain.',
+      'Abroad, people spoke of chaos and of civil war. They avoided the true word, genocide, because that word would have asked them to act.',
+    ],
+    picture: { file: 'worldLeaves', caption: 'Ten stone pillars at Camp Kigali, one for each Belgian peacekeeper killed on 7 April 1994', credit: 'Photograph by Jim Joel, CC BY SA 4.0, Wikimedia Commons' },
+    source: book('530 to 533'), placeholder: true,
+  },
+  {
+    id: 'bisesero', after: 6, title: 'The hills of Bisesero', date: '13 May 1994', quiet: true,
     text: [
       'On the hills of Bisesero, above Lake Kivu, Tutsi families gathered and refused to give up their lives without a fight. Survivors called it a war of stones against bullets.',
-      'They organised themselves and held on for weeks. Of about 50,000 people, some 1,000 survived.',
+      'They organised themselves and held on for weeks. On 13 May, soldiers and militias came in buses and trucks for one great attack. Of about 50,000 people, some 1,000 survived.',
       'Today a memorial climbs the hill. It honours those who died, and the courage of those who resisted.',
     ],
     picture: { file: 'bisesero', caption: 'The memorial at Bisesero', credit: 'Photograph by John Crane, CC BY 2.0, Wikimedia Commons' },
-    source: book('529'), placeholder: true,
+    source: book('527 to 529'), placeholder: true,
   },
   {
-    id: 'rescuers', after: 6, title: 'Those who refused to hate', date: '1994', quiet: true,
+    id: 'rescuers', after: 6, title: 'Those who refused to hate', date: 'April to July 1994', quiet: true,
     text: [
       'Even then, some people chose to protect others. Neighbours, friends and strangers hid Tutsi and helped them to escape.',
       'They knew the danger. The radio called them traitors, and some were killed for what they did.',
@@ -258,6 +317,46 @@ export const wallFrames: Array<MuseumFrame & { after: number }> = [
     ],
     picture: { file: 'rescuers', caption: 'A door left open', credit: 'Drawing made for this museum' },
     source: `${book('530')}. The honour is added from general knowledge`, placeholder: true,
+  },
+  {
+    id: 'advance', after: 6, title: 'The parliament under fire', date: 'April to June 1994', quiet: true,
+    text: [
+      'When its proposal was refused and the peacekeepers were cut back, the Rwandan Patriotic Front moved forward alone, from the east, from the west and through the centre.',
+      'One of its battalions had been staying at the parliament in Kigali under the peace agreement, and was cut off there. Three days after the fighting began again, other units reached it. The walls still carry the marks.',
+      'As they advanced, its soldiers found survivors in hiding, many of them badly hurt. Tens of thousands of Tutsi were saved.',
+    ],
+    picture: { file: 'advance', caption: 'The parliament of Rwanda in 2019. The marks of 1994 were kept', credit: 'Photograph by Jim Joel, CC BY SA 4.0, Wikimedia Commons' },
+    source: book('554 to 556'), placeholder: true,
+  },
+  {
+    id: 'june', after: 6, title: 'Help that came late', date: '22 June 1994', quiet: true,
+    text: [
+      'By June the word genocide was at last spoken at the United Nations. More than two months had passed.',
+      'On 22 June the Security Council allowed France to send soldiers to Rwanda. The zone they controlled in the south west saved some Tutsi who were still alive there.',
+      'Through the same zone, many of those responsible for the genocide escaped to Zaire. The book this museum rests on judges the mission severely.',
+    ],
+    picture: { file: 'june', caption: 'A French soldier and children at an airport used to help Rwandan refugees, 14 August 1994', credit: 'Photograph by Andy Dunaway, United States Department of Defense, public domain, Wikimedia Commons' },
+    source: book('533 to 535 and 557'), placeholder: true,
+  },
+  {
+    id: 'julyFour', after: 6, title: 'Kigali is free', date: '4 July 1994', quiet: true,
+    text: [
+      'On 2 July 1994 the soldiers of the Rwandan Patriotic Front reached Butare. On 4 July they took Kigali.',
+      'In the days that followed, the government that had led the killing fled across the border to Zaire. The genocide was over.',
+      'It was not the world that stopped it. Every year, on 4 July, Rwanda celebrates its Liberation Day.',
+    ],
+    picture: { file: 'julyFour', caption: 'What remains of an armoured vehicle used by the Rwandan Patriotic Front', credit: 'Photograph by Jacques Niyigena, CC BY SA 4.0, Wikimedia Commons' },
+    source: `${book('517, 518, 534, 535 and 556')}. Liberation Day is added from general knowledge`, placeholder: true,
+  },
+  {
+    id: 'afterwards', after: 6, title: 'What was left', date: 'July 1994', quiet: true,
+    text: [
+      'More than one million people had been murdered. Survivors came out of marshes, forests and hidden rooms to look for their families. Many found no one.',
+      'Thousands of children were alone. The Red Cross wrote down who they were and where they had been found, box after box, to help them back to someone who knew them.',
+      'More than two million people had left the country, taken along by those who had lost the war. Rwanda had to begin again.',
+    ],
+    picture: { file: 'afterwards', caption: 'Boxes of records about children separated from their families in 1994, in the archives of the Red Cross in Geneva', credit: 'Photograph by Roman Deckert, CC BY SA 4.0, Wikimedia Commons' },
+    source: `${book('518 and 535')}. The story of the children is added from general knowledge`, placeholder: true,
   },
   {
     id: 'remember', after: 6, title: 'Kwibuka, to remember', date: 'Every April', quiet: true,
@@ -301,7 +400,7 @@ export const wallFrames: Array<MuseumFrame & { after: number }> = [
   },
 ]
 
-/** What opens behind the eight great windows, by frame id. */
+/** What opens at the eight great frames, by frame id. */
 export const windowStories: Record<string, Omit<MuseumFrame, 'id' | 'title' | 'date'>> = {
   frame01: {
     text: [
@@ -309,7 +408,7 @@ export const windowStories: Record<string, Omit<MuseumFrame, 'id' | 'title' | 'd
       'One of the first whose story is told as history is Ruganzu Bwimba. When exactly he lived is still debated, but many place him in the fourteenth century.',
       'Over the generations, by marriage, alliance and war, the kings of Gasabo brought more than fifty small kingdoms together. The country they made is Rwanda.',
     ],
-    picture: { file: 'frame01', caption: 'Morning mist between the hills of Rwanda', credit: 'Photograph by Joachim Huber, CC BY SA 2.0, Wikimedia Commons' }, inPanel: true,
+    picture: { file: 'frame01', caption: 'Morning mist between the hills of Rwanda', credit: 'Photograph by Joachim Huber, CC BY SA 2.0, Wikimedia Commons' },
     source: book('73 and 161'), placeholder: true,
   },
   frame02: {
@@ -318,7 +417,7 @@ export const windowStories: Record<string, Omit<MuseumFrame, 'id' | 'title' | 'd
       'The king never ruled alone. Beside him stood the queen mother, who shared his power. Around them lived chiefs, guardians of the royal code, poets, drummers, dancers, craftsmen and herders.',
       'The court did not stay in one place. It travelled from residence to residence, so that every region met its king.',
     ],
-    picture: { file: 'frame02', caption: 'Drums and royal seats before the rebuilt royal house in Nyanza', credit: 'Photograph by Muhirehussein12, CC BY SA 4.0, Wikimedia Commons' }, inPanel: true,
+    picture: { file: 'frame02', caption: 'The royal house, rebuilt at Nyanza', credit: 'Photograph by Amakuru, CC BY SA 3.0, Wikimedia Commons' },
     source: book('96 to 101'), placeholder: true,
   },
   frame03: {
@@ -327,7 +426,7 @@ export const windowStories: Record<string, Omit<MuseumFrame, 'id' | 'title' | 'd
       'Under him Rwanda reached its widest extent, as far as Ijwi Island in Lake Kivu. He kept slave traders out of the country. He could also be hard on those who opposed him.',
       'He died in 1895. He was the last king to rule a fully independent Rwanda.',
     ],
-    picture: { file: 'frame03', caption: 'Kigeli IV Rwabugiri, in his headdress of beads and fur', credit: 'Artist unknown, public domain, Wikimedia Commons' }, inPanel: true,
+    picture: { file: 'frame03', caption: 'Kigeli IV Rwabugiri, in his headdress of beads and fur', credit: 'Artist unknown, public domain, Wikimedia Commons' },
     source: book('96, 97 and 162'), placeholder: true,
   },
   frame04: {
@@ -336,7 +435,7 @@ export const windowStories: Record<string, Omit<MuseumFrame, 'id' | 'title' | 'd
       'At first the new rulers worked through the king. Step by step they took his powers, ended old ceremonies and chose the chiefs themselves.',
       'Forced labour and new taxes weighed on families, and many left to find work abroad. Worst of all, a nation that had lived as one was taught to see itself as separate races.',
     ],
-    picture: { file: 'frame04', caption: 'Colonel Molitor and Belgian troops in Kigali, 1916', credit: 'Belgian army photographs, public domain, Wikimedia Commons' }, inPanel: true,
+    picture: { file: 'frame04', caption: 'Colonel Molitor rides into Kigali with Belgian troops, 1916', credit: 'Belgian army photographs, public domain, Wikimedia Commons' },
     source: book('182 to 185, 239 to 243 and 319'), placeholder: true,
   },
   frame05: {
@@ -345,15 +444,15 @@ export const windowStories: Record<string, Omit<MuseumFrame, 'id' | 'title' | 'd
       'It was a day of great hope. But it was not a day for everyone. The monarchy had been abolished the year before, King Kigeli V was in exile, and tens of thousands of Tutsi families had already fled.',
       'The colonial rulers left. The idea they had planted, that Rwandans were not one people, stayed.',
     ],
-    picture: { file: 'frame05', caption: 'President Grégoire Kayibanda, second from the left, visits President John F. Kennedy in Washington, September 1962', credit: 'Photograph by Abbie Rowe, White House, public domain, Wikimedia Commons' }, inPanel: true,
+    picture: { file: 'frame05', caption: 'President Grégoire Kayibanda, second from the left, visits President John F. Kennedy in Washington, September 1962', credit: 'Photograph by Abbie Rowe, White House, public domain, Wikimedia Commons' },
     source: book('399, 405 and 406'), placeholder: true,
   },
   frame06: {
     text: [
-      'From 7 April 1994, for about one hundred days, Tutsi were hunted and killed across Rwanda, because they were Tutsi. More than one million people were murdered. Hutu who refused to take part, or who stood against the killing, were murdered too.',
+      'From 7 April 1994, for about one hundred days, Tutsi were hunted and killed across Rwanda, because they were Tutsi. More than one million people were murdered. Hutu who stood against the killing were murdered too.',
       'It was not sudden anger. It was planned, organised and ordered by those in power. The world knew, and did not stop it.',
       'The Rwandan Patriotic Front ended the genocide in July 1994.',
-      'We remember them. We say their names. Never again.',
+      'Ahead, one hundred small lights stand along the walls, one for each day. The pictures between them follow the days in order. We remember them. Never again.',
     ],
     source: book('503, 518, 533 and 556'), quiet: true, placeholder: true,
   },
@@ -363,7 +462,7 @@ export const windowStories: Record<string, Omit<MuseumFrame, 'id' | 'title' | 'd
       'It made a choice: every person would be simply a Rwandan, with the same rights. The ethnic label was taken off the identity card.',
       'In March 1999 the National Unity and Reconciliation Commission was created. It listened to people in every part of the country, and brought them together to talk about the past and the future. This museum rests on the history that Commission published.',
     ],
-    picture: { file: 'frame07', caption: 'The Ndi Umunyarwanda monument in Kicukiro. The name means I am Rwandan', credit: 'Photograph by Musindi250, CC BY SA 4.0, Wikimedia Commons' }, inPanel: true,
+    picture: { file: 'frame07', caption: 'Umuganda: on the last Saturday of the month, neighbours work together for their community', credit: 'Photograph by Masako Kato, CC BY SA 4.0, Wikimedia Commons' },
     source: book('571, 584 to 586'), placeholder: true,
   },
   frame08: {

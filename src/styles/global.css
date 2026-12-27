@@ -488,8 +488,6 @@ button { font-family: inherit; }
 .museumClose svg, .museumFoot svg { display: block; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .museumText { margin: 16px 0 0; }
 .museumText p { margin: 0 0 12px; max-width: 68ch; font-size: 17px; line-height: 1.6; }
-.museumText figure { float: right; width: 210px; margin: 4px 0 12px 28px; }
-.museumText img { display: block; min-height: 90px; background: rgba(244, 239, 230, 0.08); width: 100%; height: auto; border-radius: 3px; }
 .museumNotes { clear: both; margin: 16px 0 8px; font-size: 13px; line-height: 1.5; color: rgba(244, 239, 230, 0.68); max-width: 80ch; }
 .museumNotes p { margin: 0 0 4px; }
 .museumFoot { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 6px 28px calc(8px + env(safe-area-inset-bottom)); border-top: 1px solid rgba(244, 239, 230, 0.14); font-size: 14px; }
@@ -504,7 +502,6 @@ button { font-family: inherit; }
   .museumScroll { padding: 18px 22px 24px; }
   .museumHead h2 { font-size: 21px; }
   .museumText p { font-size: 16px; }
-  .museumText figure { width: 128px; margin-left: 18px; }
   .museumFoot { padding-left: 10px; padding-right: 10px; }
 }
 /* Short, wide screens: the words hang beside the frame. */

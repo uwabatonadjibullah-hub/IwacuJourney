@@ -28,9 +28,12 @@ const soft = flow.map((_, i) => {
 const REST = 0.12
 // Big falls should still feel bigger than a stroll, so the sharing out is softened rather than exact.
 const SOFTEN = 0.65
+// The walk of one hundred days, after frame 6, is the slowest part of the hall: it takes more wheel for the same way.
+const ramp = (a, b, t) => { const x = Math.min(1, Math.max(0, (t - a) / (b - a))); return x * x * (3 - 2 * x) }
+const care = (t) => 1 + 1.3 * ramp(148, 149, t) * (1 - ramp(153.4, 154.6, t))
 const every = 2
 const weights = []
-for (let i = 0; i < soft.length; i += every) weights.push(+(REST + (soft.slice(i, i + every).reduce((a, b) => a + b, 0) / every) ** SOFTEN).toFixed(3))
+for (let i = 0; i < soft.length; i += every) weights.push(+((REST + (soft.slice(i, i + every).reduce((a, b) => a + b, 0) / every) ** SOFTEN) * care(i * step)).toFixed(3))
 writeFileSync(new URL('../src/config/pace.json', import.meta.url), JSON.stringify({ step: 0.2, weights }) + '\n')
 const sum = weights.reduce((a, b) => a + b, 0) * step * every
 console.log('felt length', sum.toFixed(1), 'peak', Math.max(...weights).toFixed(2))

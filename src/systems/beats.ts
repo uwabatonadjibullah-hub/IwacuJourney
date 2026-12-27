@@ -3,7 +3,7 @@
  * and one for each frame in the hallway.
  */
 import { chapters, hallwayFrames } from '../config/journey'
-import { frameTime, QUIET } from '../world/hall'
+import { frameTime, QUIET, REMEMBER } from '../world/hall'
 import { segments } from './scrollTimeline'
 
 export interface Beat { id: string; from: number; to: number; quiet: boolean }
@@ -26,6 +26,6 @@ for (const s of segments) {
   })
 }
 /** Across this stretch the piano and every other sound but the voice are silent. */
-export const SILENCE: [number, number] = [QUIET[0] - 2.1, QUIET[1] + 1.6]
+export const SILENCE: [number, number] = [QUIET[0] - 1.5, REMEMBER[1]]
 
 export const beatAt = (t: number) => beats.findIndex((b) => t >= b.from && t <= b.to)

@@ -50,7 +50,7 @@ async function open(browser, options, time) {
 }
 
 async function desktop(browser) {
-  const w = await open(browser, { viewport: { width: 1000, height: 640 } }, 123.2)
+  const w = await open(browser, { viewport: { width: 1000, height: 640 } }, 122.6)
   const { page } = w
   check(await page.locator('.museumHint').isVisible(), 'desktop: the hall says that frames can be opened')
   const at = await w.find('drums')
@@ -87,13 +87,15 @@ async function list(browser) {
   const { page } = w
   await page.getByRole('button', { name: 'All frames' }).click()
   const names = page.locator('.museumIndex button')
-  check(await names.count() === 35, `list: every frame is listed (${await names.count()})`)
+  check(await names.count() === 45, `list: every frame is listed (${await names.count()})`)
   await w.shot('list')
   await names.filter({ hasText: 'The 1994 Genocide against the Tutsi' }).click(); await page.waitForTimeout(400)
   check(await w.state() === 'frame06', 'list: a name opens its frame')
   await w.still(); await page.waitForTimeout(900); await w.shot('quiet')
-  await page.getByRole('button', { name: 'Next' }).click(); await w.still(); await page.waitForTimeout(600); await w.shot('bisesero')
-  check(await w.state() === 'bisesero', 'list: Next goes on from there')
+  await page.getByRole('button', { name: 'Next' }).click(); await w.still(); await page.waitForTimeout(600); await w.shot('nightSix')
+  check(await w.state() === 'nightSix', 'list: Next goes on to the night of 6 April')
+  const days = await page.evaluate(() => { const s = window.__journey.museum.stories; const a = s.findIndex((f) => f.id === 'frame06'); const b = s.findIndex((f) => f.id === 'frame07'); return s.slice(a, b).map((f) => ({ id: f.id, quiet: !!f.quiet })) })
+  check(days.length === 14 && days.every((f) => f.quiet) && days.at(-1).id === 'remember', `list: the hundred days follow in order, all of them quiet (${days.length - 1})`)
   await page.mouse.move(640, 160); await page.waitForTimeout(1300); await page.mouse.wheel(0, 300); await page.waitForTimeout(500)
   check(await w.state() === null, 'list: scrolling beside the words closes the frame')
   // Every picture and every word is in place.
@@ -110,8 +112,28 @@ async function list(browser) {
   await w.context.close()
 }
 
+/** The walk of one hundred days: dim, still and slow, and every picture can be opened from the walk. */
+async function days(browser) {
+  const w = await open(browser, { viewport: { width: 1000, height: 640 } }, 150)
+  const { page } = w
+  await w.shot('days')
+  const pose = () => page.evaluate(() => window.__world.camera.matrixWorld.elements.map((v) => +v.toFixed(4)).join())
+  const a = await pose(); await w.step(6)
+  check(a === await pose(), 'days: the picture stands perfectly still when the visitor does')
+  check(await page.locator('.museumHint').isVisible(), 'days: the frames can still be found by keyboard')
+  const seen = new Set()
+  for (let t = 147.8; t <= 154.4; t += 0.5) {
+    await w.seek(t)
+    for (const id of await page.evaluate(() => { const m = window.__journey.museum; const s = new Set(); for (let x = 0; x < innerWidth; x += 25) for (let y = 0; y < innerHeight; y += 25) { const i = m.pick(x, y); if (i >= 0 && m.stories[i].quiet) s.add(m.stories[i].id) } return [...s] })) seen.add(id)
+  }
+  seen.delete('frame06')
+  check(seen.size === 13, `days: each of the pictures comes within reach on the way (${seen.size})`)
+  check(w.errors.length === 0, `days: no errors ${w.errors.join('; ')}`)
+  await w.context.close()
+}
+
 async function phone(browser) {
-  const w = await open(browser, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, 134.6)
+  const w = await open(browser, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, 133.5)
   const { page } = w
   const at = await w.find('musinga') ?? await w.find('frame04')
   check(!!at, 'phone: a frame is in sight')
@@ -134,7 +156,7 @@ async function phone(browser) {
   await w.context.close()
 }
 
-const parts = { desktop, list, phone }
+const parts = { desktop, list, days, phone }
 const only = process.argv[4]
 await Promise.all(Object.entries(parts).filter(([n]) => !only || n === only).map(async ([name, run]) => {
   const browser = await launch()
