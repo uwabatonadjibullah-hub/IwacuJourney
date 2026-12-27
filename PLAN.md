@@ -138,13 +138,20 @@ recorded.
 8.  A nation looking forward (this is the last frame, the one we dive
     into)
 
-**The museum (added later).** Between the eight great windows hang 27
-pictures. A click or tap on any of them, or on a window, opens it: the
-camera steps in front of it and its story drops down below. Words,
-sources and picture credits live in src/config/museum.ts, all drafts for
-the owner to approve; licences are in public/CREDITS.md. Frame 6 and its
-neighbours open plainly, without movement or music. Check it with
-npm run check:museum.
+**The museum (added later).** The first seven frames are large pictures
+in carved gilt frames standing along the walk. Smaller pictures, 37 in
+all, hang on the walls between them. A click or tap on any of them opens
+it: the camera steps in front of it and its story drops down below.
+Words, sources and picture credits live in src/config/museum.ts, all
+drafts for the owner to approve; licences are in public/CREDITS.md.
+Check it with npm run check:museum.
+
+**The walk of one hundred days.** After frame 6 the hall stays dark and
+silent for a stretch of thirteen pictures that follow the 1994 Genocide
+against the Tutsi in the order of the days, from the night of 6 April to
+July and to Kwibuka. One hundred small lights stand along the walls, one
+for each day. The pictures show places, memorials and documents, in soft
+colours. No violence, no victims, no names of killers, no music.
 
 **Frame 6 treatment.** The piano stops, the hallway light dims, the
 frame shows a single still image or plain text with no animation, and

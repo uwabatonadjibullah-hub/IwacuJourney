@@ -4,7 +4,7 @@
  */
 import * as THREE from 'three'
 import { EARTH_R } from './air'
-import { exhibits, frameTime, frameZ, PORTAL } from './hall'
+import { exhibits, frameTime, frameZ, PORTAL, QUIET, REMEMBER } from './hall'
 import { clamp, lerp, smooth, track } from './util'
 import { hallwayFrames } from '../config/journey'
 
@@ -35,7 +35,7 @@ const gaze = {
 const near = 3.3
 const hallKeysZ: Array<[number, number]> = [[116, -39.5]]
 frameTime.forEach((t, i) => {
-  if (i === 5) hallKeysZ.push([146.8, frameZ(i) + near], [151.6, frameZ(i) + near])
+  if (i === 5) hallKeysZ.push([QUIET[0], frameZ(i) + near], [QUIET[1], frameZ(i) + near])
   else hallKeysZ.push([t - 1.1, frameZ(i) + near + 0.55], [t + 1.1, frameZ(i) + near - 0.2])
 })
 hallKeysZ.push([164, PORTAL.z + 6.4], [169, PORTAL.z + 3.6], [173.4, PORTAL.z + 0.5], [175, PORTAL.z - 2.2])
@@ -44,9 +44,11 @@ const sideKeys: Array<[number, number]> = [[116, 0]]
 const lookX: Array<[number, number]> = [[116, 0]]
 frameTime.forEach((t, i) => {
   const s = i % 2 ? 1 : -1
-  const [a, b] = i === 5 ? [146.8, 151.6] : [t - 1.0, t + 1.0]
+  const [a, b] = i === 5 ? QUIET : [t - 1.0, t + 1.0]
   sideKeys.push([a, -s * 0.62], [b, -s * 0.62])
   lookX.push([a, s * 0.72], [b, s * 0.72])
+  // Along the hundred days the visitor walks in the middle and looks ahead.
+  if (i === 5) { sideKeys.push([QUIET[1] + 1.3, 0], [REMEMBER[1] - 0.6, 0]); lookX.push([QUIET[1] + 1.3, 0], [REMEMBER[1] - 0.6, 0]) }
 })
 sideKeys.push([163, 0], [178, 0])
 lookX.push([161.5, 0], [178, 0])

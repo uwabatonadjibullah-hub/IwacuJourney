@@ -4,7 +4,7 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { FullScreenQuad, Pass } from 'three/examples/jsm/postprocessing/Pass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 import { air, EARTH_R, makeSky } from './air'
-import { Hall, QUIET } from './hall'
+import { Hall, QUIET, REMEMBER } from './hall'
 import { drumPosition } from '../systems/audioDirector'
 import { inHall, museumStore, picker, stories } from '../systems/museum'
 import { pickExhibit, Reader } from './reader'
@@ -140,7 +140,7 @@ export class World {
     this.village = new Village(nz, parts)
     this.nyanza.scene.add(this.village.group)
     await breathe()
-    this.hall = new Hall(parts, rs.rwanda)
+    this.hall = new Hall()
     this.hallScene.add(this.hall.group)
     await breathe()
     const kg = new Terrain({ ...KIGALI_SITE, rasters: [rs.rwanda, rs.kigali], colour: { site: '/earth/kigaliColour.webp', siteBox: BOX.kigali }, flat: [335, 620], pad: PARK, relief: 1.25, cover: 1 })
@@ -240,8 +240,8 @@ export class World {
     const within = t > 114 && t < 172
     if (!within) this.reader.reset()
     const away = within && this.reader.apply(pose, dt, base, this.aspect)
-    // The camera breathes, so the world is never frozen. It holds perfectly still for frame 6.
-    const still = smooth(QUIET[0] - 1.5, QUIET[0], t) * (1 - smooth(QUIET[1], QUIET[1] + 1.5, t))
+    // The camera breathes, so the world is never frozen. It holds perfectly still for frame 6 and the hundred days.
+    const still = smooth(QUIET[0] - 1.5, QUIET[0], t) * (1 - smooth(REMEMBER[1] - 0.5, REMEMBER[1] + 1, t))
     const live = (1 - still) * (away ? 1 - 0.7 * this.reader.held : 1)
     const sway = Math.min(pose.alt, 3e5) * 0.004 * live
     pose.pos.x += Math.sin(time * 0.31) * sway
@@ -287,7 +287,7 @@ export class World {
       this.hall.hot = over === open ? -1 : over
       const hand = over >= 0 && over !== open ? 'pointer' : ''
       if (document.body.style.cursor !== hand) document.body.style.cursor = hand
-      this.hall.update(time, t)
+      this.hall.update(t)
     } else if (document.body.style.cursor) document.body.style.cursor = ''
     if (t > 154 && t < STAGE_SWAP) this.city?.update(time)
     if (t > 203 && t < 219) this.forest?.update(time)

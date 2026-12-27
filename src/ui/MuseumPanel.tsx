@@ -55,7 +55,6 @@ export default function MuseumPanel() {
           </button>
         </header>
         <div className="museumText">
-          {f.picture && f.inPanel && <figure><img src={`/museum/${f.picture.file}.webp`} alt={f.picture.caption} /></figure>}
           {f.text.map((p) => <p key={p}>{p}</p>)}
         </div>
         <footer className="museumNotes">

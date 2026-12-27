@@ -154,7 +154,8 @@ function narrate(t: number, dt: number) {
   const cue = sheet.beats[beats[current].id]
   const next = beats[current + 1]
   // Moving on: a line may finish between stops, but never runs into the next one, or into the silence.
-  const limit = next ? next.from - 0.2 : Infinity
+  // The beat itself always counts as part of its line, or autoplay would wait at its end for words already heard.
+  const limit = next ? Math.max(next.from - 0.2, beats[current].to) : Infinity
   if (t > limit || t < beats[current].from - 0.6) { hush(); current = -1; heard = -1; return }
   if (!speaking) return
   if (voice && voiceId < 0) {
