@@ -146,6 +146,13 @@ Words, sources and picture credits live in src/config/museum.ts, all
 drafts for the owner to approve; licences are in public/CREDITS.md.
 Check it with npm run check:museum.
 
+**A stop at every frame.** The walk rests face to face with each of the
+45 frames, great and small, whether or not something is said there. The
+full picture is lit and visible at once, without a click; a click or tap
+only opens the words. The wheel, the keys and autoplay all go from frame
+to frame and pass none by. Frame 6 keeps no picture, only its words on
+dark stone.
+
 **The walk of one hundred days.** After frame 6 the hall stays dark and
 silent for a stretch of thirteen pictures that follow the 1994 Genocide
 against the Tutsi in the order of the days, from the night of 6 April to
@@ -343,15 +350,18 @@ mobile data, not just on a fast laptop.
 | Measure                                                | Target                                                |
 |--------------------------------------------------------|-------------------------------------------------------|
 | First load before Enter (HTML, JS, font, Enter screen) | Under 1.5 MB                                          |
-| Assets per chapter, loaded ahead in the background     | Under 8 MB                                            |
+| Assets per chapter                                     | Under 8 MB                                            |
+| Everything together, loaded before Enter               | About 22 MB, kept as small as it will go              |
 | Frame rate                                             | 60 fps desktop, 30 fps or better on a mid range phone |
 | Draw calls per frame                                   | Under 150                                             |
 | Device pixel ratio                                     | Capped at 1.5 on mobile, 2 on desktop                 |
 
-**Loading.** The Enter screen loads first. Chapters 2 to 4 load while
-the visitor reads it; each later chapter preloads two chapters ahead. A
-thin loading line appears only if the visitor arrives at a chapter
-before its assets are ready.
+**Loading.** The Enter screen loads first and shows a thin loading line.
+Everything else, for every chapter, is fetched and prepared behind it.
+Enter, scrolling and keys wake only when all of it is ready, so nothing
+is asked of the network during the flight. A short break in the line is
+mended without a word; a long one is told, with a Try again button that
+fetches only what is missing. Check it with npm run check:loading.
 
 **Mobile.** Lower resolution textures (2048 px) and fewer particles
 below 768 px width. Portrait framing for every scene: important subjects

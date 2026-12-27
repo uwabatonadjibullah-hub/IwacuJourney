@@ -21,8 +21,9 @@ async function open(browser, options, time) {
   // The world is stepped by hand, a few long steps at a time, so a slow machine sees the same as a fast one.
   await page.addInitScript(() => { window.__hold = true })
   await page.goto(url, { waitUntil: 'domcontentloaded' })
-  await page.waitForFunction(() => window.__world?.info.ready, null, { timeout: 60000 })
-  await page.waitForTimeout(1200)
+  await page.waitForFunction(() => window.__journey?.ready(), null, { timeout: 60000 })
+  await page.waitForTimeout(300)
+  await page.evaluate(() => { window.__clock ??= 100 })
   const step = (n = 1) => page.evaluate((c) => { for (let k = 0; k < c; k++) { window.__clock = (window.__clock ?? 100) + 0.5; window.__world.frame(window.__journey.getTime(), window.__clock, 0.5) } }, n)
   const tools = {
     step,
@@ -45,12 +46,13 @@ async function open(browser, options, time) {
     },
     shot: async (name) => { if (out) await page.screenshot({ path: `${out}/${name}.png` }) },
   }
-  await tools.seek(time)
+  // Start at a moment, or at the stop of a frame.
+  await tools.seek(typeof time === 'number' ? time : await page.evaluate((id) => { const m = window.__journey.museum; return m.times[m.stories.findIndex((s) => s.id === id)] }, time))
   return tools
 }
 
 async function desktop(browser) {
-  const w = await open(browser, { viewport: { width: 1000, height: 640 } }, 122.6)
+  const w = await open(browser, { viewport: { width: 1000, height: 640 } }, 'drums')
   const { page } = w
   check(await page.locator('.museumHint').isVisible(), 'desktop: the hall says that frames can be opened')
   const at = await w.find('drums')
@@ -121,19 +123,52 @@ async function days(browser) {
   const a = await pose(); await w.step(6)
   check(a === await pose(), 'days: the picture stands perfectly still when the visitor does')
   check(await page.locator('.museumHint').isVisible(), 'days: the frames can still be found by keyboard')
-  const seen = new Set()
-  for (let t = 147.8; t <= 154.4; t += 0.5) {
-    await w.seek(t)
-    for (const id of await page.evaluate(() => { const m = window.__journey.museum; const s = new Set(); for (let x = 0; x < innerWidth; x += 25) for (let y = 0; y < innerHeight; y += 25) { const i = m.pick(x, y); if (i >= 0 && m.stories[i].quiet) s.add(m.stories[i].id) } return [...s] })) seen.add(id)
-  }
-  seen.delete('frame06')
-  check(seen.size === 13, `days: each of the pictures comes within reach on the way (${seen.size})`)
   check(w.errors.length === 0, `days: no errors ${w.errors.join('; ')}`)
   await w.context.close()
 }
 
+/** At its stop every frame shows its full picture, large and lit, without a click. A click is only for the words. */
+async function stops(browser, name, options, half) {
+  const w = await open(browser, options, 119)
+  const seen = await w.page.evaluate(async (second) => {
+    const m = window.__journey.museum
+    const world = window.__world
+    const gl = window.__gl.domElement
+    const c = document.createElement('canvas'); c.width = 80; c.height = Math.round((80 * innerHeight) / innerWidth)
+    const g = c.getContext('2d', { willReadFrequently: true })
+    const bad = []
+    let n = 0
+    for (let i = 0; i < m.stories.length; i++) {
+      if ((i >= m.stories.length / 2) !== second) continue
+      n++
+      const { id } = m.stories[i]
+      window.__journey.seek(m.times[i])
+      world.frame(m.times[i], (window.__clock += 0.5), 0.5)
+      const picture = id !== 'frame06' && id !== 'frame08'
+      for (let k = 0; picture && k < 60 && !(world.hall.sharp.has(id) && world.hall.opened.material.map === world.hall.sharp.get(id)); k++) await new Promise((r) => setTimeout(r, 25))
+      for (let k = 0; k < 20; k++) world.hall.update(m.times[i])
+      world.frame(m.times[i], (window.__clock += 0.5), 0.5)
+      const cells = []
+      for (let x = 0; x < 40; x++) for (let y = 0; y < 40; y++) if (m.pick(((x + 0.5) / 40) * innerWidth, ((y + 0.5) / 40) * innerHeight) === i) cells.push([x, y])
+      const share = cells.length / 1600
+      const mid = cells.reduce((s, [x]) => s + x + 0.5, 0) / cells.length / 40
+      if (!(share > 0.13) || Math.abs(mid - 0.5) > 0.1) bad.push(`${id} covers ${share.toFixed(2)} at ${mid.toFixed(2)}`)
+      if (!picture) continue
+      if (world.hall.opened.material.opacity < 1 || world.hall.opened.material.map !== world.hall.sharp.get(id)) bad.push(`${id} has no full picture`)
+      g.drawImage(gl, 0, 0, c.width, c.height)
+      let light = 0
+      for (const [x, y] of cells) light = Math.max(light, ...g.getImageData(Math.floor(((x + 0.5) / 40) * c.width), Math.floor(((y + 0.5) / 40) * c.height), 1, 1).data.slice(0, 3))
+      if (light < 110) bad.push(`${id} is dark (${light})`)
+    }
+    return { bad, n, open: m.state().open }
+  }, half)
+  check(!seen.bad.length && seen.open < 0, `${name}: ${seen.n} frames show their picture at their stop, nothing clicked ${seen.bad.join(', ')}`)
+  check(w.errors.length === 0, `${name}: no errors ${w.errors.join('; ')}`)
+  await w.context.close()
+}
+
 async function phone(browser) {
-  const w = await open(browser, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, 133.5)
+  const w = await open(browser, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, 'musinga')
   const { page } = w
   const at = await w.find('musinga') ?? await w.find('frame04')
   check(!!at, 'phone: a frame is in sight')
@@ -156,7 +191,13 @@ async function phone(browser) {
   await w.context.close()
 }
 
-const parts = { desktop, list, days, phone }
+const laptop = { viewport: { width: 960, height: 540 } }
+const pocket = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }
+const parts = {
+  desktop, list, days, phone,
+  laptopFirst: (b) => stops(b, 'laptop, first half', laptop, false), laptopSecond: (b) => stops(b, 'laptop, second half', laptop, true),
+  phoneFirst: (b) => stops(b, 'phone, first half', pocket, false), phoneSecond: (b) => stops(b, 'phone, second half', pocket, true),
+}
 const only = process.argv[4]
 await Promise.all(Object.entries(parts).filter(([n]) => !only || n === only).map(async ([name, run]) => {
   const browser = await launch()

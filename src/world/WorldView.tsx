@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { getTime } from '../systems/scrollTimeline'
-import { allHere, finishLoading, preparing } from '../systems/preload'
+import { allHere, finishLoading, isReady, preparing } from '../systems/preload'
 import { World } from './World'
 
 /** The checks and the frame capture script step the world themselves. */
@@ -37,7 +37,8 @@ export default function WorldView() {
   }, [world, gl])
   useEffect(() => world.resize(size.width, size.height, dpr), [world, size, dpr])
   useFrame((s, dt) => {
-    if (held()) return
+    // Behind the loading screen the sky is still black, so all the strength goes into getting ready.
+    if (held() || !isReady()) return
     world.frame(getTime(), s.clock.elapsedTime, Math.min(dt, 0.1))
   }, 1)
   return null

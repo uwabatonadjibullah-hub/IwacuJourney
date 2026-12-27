@@ -8,6 +8,7 @@ import { useJourney } from './systems/useJourney'
 import { initSound, soundReport, soundStore, unlock } from './systems/audioDirector'
 import { autoplayStore, initAutoplay, pause, play } from './systems/autoplay'
 import { closeExhibit, initMuseum, museumStore, openExhibit, picker, stories } from './systems/museum'
+import { exhibitTime } from './world/path'
 import EnterScreen from './ui/EnterScreen'
 import ChapterTitle from './ui/ChapterTitle'
 import ProgressRail from './ui/ProgressRail'
@@ -51,7 +52,7 @@ export default function App() {
         __journey: {
           ready: isReady, goToChapter, getTime, state: journeyStore.get, segments, currentStopIndex, seek, soundReport,
           sound: soundStore.get, playing: autoplayStore.get, play, pause,
-          museum: { open: openExhibit, close: closeExhibit, state: museumStore.get, stories, pick: (x: number, y: number) => picker.at(x, y), view: () => picker.view() },
+          museum: { times: exhibitTime, open: openExhibit, close: closeExhibit, state: museumStore.get, stories, pick: (x: number, y: number) => picker.at(x, y), view: () => picker.view() },
         },
       })
     }

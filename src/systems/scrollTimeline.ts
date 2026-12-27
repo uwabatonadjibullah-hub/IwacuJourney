@@ -10,6 +10,7 @@ import gsap from 'gsap'
 import Lenis from 'lenis'
 import { chapters, journeySettings } from '../config/journey'
 import { isReady, loadStore } from './preload'
+import { stopAt, WALK } from '../world/hall'
 import { feltAt, feltLength, timeAt, totalDuration } from './pace'
 
 export { totalDuration }
@@ -102,6 +103,15 @@ export const trackPixels = Math.round((feltLength / journeySettings.feltPerNotch
 const feltOfScroll = (px: number) => (lenis && lenis.limit ? (px / lenis.limit) * feltLength : 0)
 const scrollOfFelt = (f: number) => (lenis ? (f / feltLength) * lenis.limit : 0)
 
+/** Along the frames of the museum. */
+export const inWalk = (t: number) => t > WALK[0] && t < WALK[1]
+/** The fastest the wheel may carry the picture here. Before a frame it is slow, so every frame is really seen. */
+const wheelSpeed = () => {
+  const t = getTime()
+  if (!inWalk(t)) return journeySettings.topSpeed
+  return stopAt(t) >= 0 ? journeySettings.museum.standSpeed : journeySettings.museum.walkSpeed
+}
+
 /** Autoplay: puts the picture at a felt position and brings the scroll bar along. */
 export function driveTo(felt: number) {
   shown = Math.max(0, Math.min(feltLength, felt))
@@ -119,7 +129,7 @@ export function initScroll(): () => void {
     virtualScroll: (e) => {
       // Scrolling further ahead than the picture can comfortably follow is let go, not saved up.
       const lead = feltOfScroll(instance.targetScroll) - shown
-      const room = journeySettings.maxLead - lead * Math.sign(e.deltaY)
+      const room = (inWalk(getTime()) ? journeySettings.museum.maxLead : journeySettings.maxLead) - lead * Math.sign(e.deltaY)
       const ask = (Math.abs(e.deltaY) / 100) * journeySettings.feltPerNotch
       if (room <= 0) { e.deltaY = 0; return true }
       if (ask > room) e.deltaY *= room / ask
@@ -143,7 +153,7 @@ export function initScroll(): () => void {
     const gap = feltOfScroll(instance.scroll) - shown
     if (Math.abs(gap) < 1e-4) return
     let move = gap * (1 - Math.exp(-dt * (drive === 'travel' ? 12 : 5)))
-    if (drive === 'wheel') move = Math.sign(move) * Math.min(Math.abs(move), journeySettings.topSpeed * dt)
+    if (drive === 'wheel') move = Math.sign(move) * Math.min(Math.abs(move), wheelSpeed() * dt)
     shown += move
     show(timeAt(shown))
   }

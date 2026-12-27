@@ -9,6 +9,12 @@ const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=sw
 let failures = 0
 const check = (ok, msg) => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${msg}`); if (!ok) failures++ }
 
+// Loading is heavy work, so the parts wait for one another and begin together, on a quiet machine.
+const PARTS = 7
+let loaded = 0
+let begin
+const together = new Promise((r) => { begin = r })
+
 /** A fresh page on chapter 1. */
 async function open() {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })
@@ -17,8 +23,11 @@ async function open() {
   const state = () => page.evaluate(() => window.__journey.state())
   const settle = (ms = 2600) => page.waitForTimeout(ms)
 
-  await page.goto(url, { waitUntil: 'networkidle' })
-  await settle(1000)
+  await page.goto(url)
+  await page.waitForFunction(() => window.__journey?.ready(), null, { timeout: 90000 })
+  if (++loaded === PARTS) begin()
+  await together
+  await settle(500)
   check((await state()).index === 0, 'starts on chapter 1, the Enter screen')
 
   return { page, state, settle }
@@ -83,8 +92,38 @@ async function controls() {
 
 }
 
+/** The museum: the wheel comes to rest only in front of frames, passes none by, and the keys go from frame to frame. */
+async function museum(first) {
+  const { page, settle } = await open()
+  await page.mouse.move(700, 450)
+  await page.evaluate(async (i) => {
+    const { stopAt } = await import('/src/world/hall.ts')
+    window.__stop = () => stopAt(window.__journey.getTime())
+    window.__journey.seek(window.__journey.museum.times[i])
+    window.__passed = new Map()
+    let last = performance.now()
+    setInterval(() => { const n = performance.now(); const s = window.__stop(); if (s >= 0) window.__passed.set(s, (window.__passed.get(s) ?? 0) + n - last); last = n }, 20)
+  }, first)
+  const at = () => page.evaluate(() => window.__stop())
+  let between = 0
+  for (let k = 0; k < 8; k++) { await page.mouse.wheel(0, 100); await settle(3000); if (await at() < 0) between++ }
+  const calm = await at()
+  check(between === 0 && calm > first + 1, `museum from ${first}: single turns of the wheel always end before a frame (now ${calm})`)
+  const until = Date.now() + 14000
+  while (Date.now() < until) { await page.mouse.wheel(0, 500); await page.waitForTimeout(50) }
+  await settle(3000)
+  const end = await at()
+  const times = await page.evaluate(([a, b]) => Array.from({ length: b - a + 1 }, (_, k) => Math.round(window.__passed.get(a + k) ?? 0)), [calm, end - 1])
+  // The last one does not count: the visitor has only just arrived there, and still stands before it.
+  check(end >= calm + 3 && times.every((ms) => ms > 900), `museum from ${first}: even a wild spin gives every frame its moment (${times.map((ms) => (ms / 1000).toFixed(1)).join(', ')} s)`)
+  let ok = true
+  for (const [key, by] of [['ArrowDown', 1], [' ', 2], ['ArrowUp', 1]]) { await page.keyboard.press(key); await settle(4200); ok &&= (await at()) === end + by }
+  check(ok, `museum from ${first}: the keys go from frame to frame`)
+  await page.close()
+}
+
 // The parts do not depend on each other, so they run side by side.
-const [one, two, three, four] = await Promise.all([scrolling(0, 68), scrolling(68, 125), scrolling(125, 172), scrolling(172, 226), controls()])
+const [one, two, three, four] = await Promise.all([scrolling(0, 68), scrolling(68, 118), scrolling(158, 172), scrolling(172, 226), controls(), museum(2), museum(25)])
 const visited = new Set([...one, ...two, ...three, ...four])
 const missing = Array.from({ length: 11 }, (_, i) => i + 2).filter((n) => !visited.has(n))
 check(missing.length === 0, `ordinary scrolling rests at every chapter from 2 to 12${missing.length ? ', missing ' + missing.join(', ') : ''}`)

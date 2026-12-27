@@ -7,16 +7,23 @@ const url = process.argv[2] ?? 'http://localhost:5173/'
 const browser = await chromium.launch({ args: ['--autoplay-policy=user-gesture-required', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
 let failures = 0
 const check = (ok, msg) => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${msg}`); if (!ok) failures++ }
+// Loading is heavy work, so the stretches wait for one another and begin together, on a quiet machine.
+const PARTS = 12
+let loaded = 0
+let begin
+const together = new Promise((r) => { begin = r })
 async function open() {
   const page = await browser.newPage({ viewport: { width: 1000, height: 640 } })
   page.on('pageerror', (e) => check(false, `page error: ${e.message}`))
   await page.addInitScript(() => { window.__hold = true })
-  await page.goto(url, { waitUntil: 'networkidle' })
+  await page.goto(url)
+  await page.waitForFunction(() => window.__journey?.ready(), null, { timeout: 90000 })
+  if (++loaded === PARTS) begin()
+  await together
   return page
 }
 const cues = (await (await fetch(new URL('captions/narrationCues.json', url))).json()).beats
 
-let flying = 0
 async function stretch(from, to, viaEnter) {
   const page = await open()
   if (viaEnter) {
@@ -42,7 +49,6 @@ async function stretch(from, to, viaEnter) {
     return out
   }, to)
   const seconds = log.at(-1).at / 1000
-  flying += seconds
   const name = `${from} to ${to}`
   let quickest = 0, where = 0
   for (let i = 8; i < log.length; i++) { const v = ((log[i].felt - log[i - 8].felt) / (log[i].at - log[i - 8].at)) * 1000; if (v > quickest) { quickest = v; where = log[i].t } }
@@ -76,7 +82,7 @@ async function wheel() {
   const felt = (t) => page.evaluate((t) => window.__felt(t), t)
   const now = () => page.evaluate(() => window.__journey.getTime())
   const moved = []
-  for (const from of [28, 55, 73, 131, 188, 206, 218]) { // calm, falling to Earth, into the village, the hall, Kigali, into the forest, back up
+  for (const from of [28, 55, 73, 188, 206, 218]) { // calm, falling to Earth, into the village, Kigali (the museum has a pace of its own), into the forest, back up
     await page.evaluate((t) => window.__journey.seek(t), from)
     await page.waitForTimeout(200)
     const a = await felt(await now())
@@ -104,14 +110,16 @@ async function wheel() {
   check(!(await page.evaluate(() => window.__journey.playing())), 'a key pauses autoplay')
   await page.close()
 }
-const [, , hall] = await Promise.all([stretch(0, 58, true), stretch(58, 117, false), stretch(115.2, 153.5, false), stretch(153.5, 227.9, false), wheel()])
-const all = hall.log
+// The museum rests at 45 frames, so only the places where something is said are played there, and the end of the silence.
+// Each starts a little before the words, so the sound is awake when they begin.
+const spoken = [[114.2, 118.5], [119.8, 121], [124.8, 126], [129.8, 131], [134.8, 136], [139.8, 141], [143, 149.4], [155.3, 157]]
+const [, , , ...hall] = await Promise.all([stretch(0, 58, true), stretch(58, 117, false), stretch(161, 227.9, false), ...spoken.map(([a, b]) => stretch(a, b, false)), wheel()])
+const all = hall.filter(Boolean).flatMap((h) => h.log)
 const settled = (s) => s.beat === 'frame03' && s.speaking && s.clock > cues.frame03.start + 1.5
 const loudest = (f) => Math.max(...all.filter(f).map((s) => s.piano), 0)
 check(all.some((s) => s.beat === 'frame06' && s.speaking) && loudest((s) => s.beat === 'frame06' && s.speaking) === 0 && all.filter((s) => s.beat === 'frame06' && s.speaking).every((s) => Object.values(s.scenes).every((v) => v < 0.001)), 'frame 6: no piano and no scene sound under the words')
 const tail = all.filter((s) => s.beat === 'frame06' && !s.speaking); check(tail.length > 20, `frame 6: the camera stays on in silence (${(tail.length / 10).toFixed(1)} s)`)
 check(loudest(settled) < 0.3, `piano ducks under the voice (${loudest(settled).toFixed(2)} of 0.42)`)
 await browser.close()
-console.log(`whole journey on autoplay: about ${(flying / 60).toFixed(1)} minutes`)
 console.log(failures ? `${failures} check(s) failed` : 'All M4 checks passed')
 process.exit(failures ? 1 : 0)

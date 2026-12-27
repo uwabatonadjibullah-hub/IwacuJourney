@@ -12,8 +12,8 @@ const check = (ok, msg) => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${msg}`); if 
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=user-gesture-required'] })
 const ready = (page, timeout = 90000) => page.waitForFunction(() => window.__journey?.ready(), null, { timeout })
 
-/** Load, cut the line, and see the whole journey. */
-async function offline() {
+/** Load, cut the line, and then do something. */
+async function offline(name, act) {
   const context = await browser.newContext({ viewport: { width: 480, height: 300 } })
   const page = await context.newPage()
   const errors = []
@@ -22,19 +22,27 @@ async function offline() {
   await page.goto(url)
   const t0 = Date.now()
   await ready(page)
-  console.log(`      ready after ${((Date.now() - t0) / 1000).toFixed(1)} s on this machine`)
+  console.log(`      ${name}: ready after ${((Date.now() - t0) / 1000).toFixed(1)} s on this machine`)
   const asked = []
   page.on('request', (r) => { if (/^https?:/.test(r.url())) asked.push(r.url()) })
   await context.setOffline(true)
   await page.locator('.control').first().click() // sound on
   await page.evaluate(() => { window.__hold = true })
   const count = () => page.evaluate(() => ({ shaders: window.__gl.info.programs.length, shapes: window.__gl.info.memory.geometries, pictures: window.__gl.info.memory.textures }))
+  await act(page, count)
+  check(!asked.length, `${name}: the network is never asked again ${[...new Set(asked)].join(', ')}`)
+  check(!errors.length, `${name}: no errors ${errors.join('; ')}`)
+  await context.close()
+}
+
+/** The whole way, there and a little back. */
+const flight = () => offline('flight', async (page, count) => {
   const before = await count()
   const late = []
-  for (let from = 0; from < 228; from += 12) {
+  for (const from of [...Array.from({ length: 19 }, (_, i) => i * 12), 168, 60]) {
     const was = await count()
     await page.evaluate(async (a) => {
-      for (let t = a; t < a + 12; t += 1.5) {
+      for (let t = a; t < a + 12; t += 2) {
         window.__journey.seek(Math.min(t, 227.9))
         window.__clock = (window.__clock ?? 100) + 0.5
         window.__world.frame(window.__journey.getTime(), window.__clock, 0.5)
@@ -42,10 +50,16 @@ async function offline() {
       }
     }, from)
     const now = await count()
-    if (Object.keys(now).some((k) => now[k] > was[k])) late.push(`${from}: ${JSON.stringify(was)} to ${JSON.stringify(now)}`)
+    if (now.shaders > was.shaders || now.shapes > was.shapes) late.push(`${from}: ${JSON.stringify(was)} to ${JSON.stringify(now)}`)
   }
   const after = await count()
   check(!late.length, `nothing is left to prepare on the way (${JSON.stringify(after)})${late.length ? '\n      ' + late.join('\n      ') : ''}`)
+  // Only the full pictures of the museum come and go, a few at a time.
+  check(after.pictures <= before.pictures + 6, `the pictures were already there (${before.pictures}, then ${after.pictures})`)
+})
+
+const museum = () => offline('museum', async (page, count) => {
+  const before = await count()
   // Every frame of the museum opens with its full picture, still without a network.
   const opened = await page.evaluate(async () => {
     const m = window.__journey.museum
@@ -74,10 +88,7 @@ async function offline() {
     return [...seen]
   })
   check(['piano', 'wind', 'drums', 'city', 'forest'].every((s) => heard.includes(s)), `the sounds play without a network (${heard.join(', ')})`)
-  check(!asked.length, `the network is never asked again ${[...new Set(asked)].join(', ')}`)
-  check(!errors.length, `no errors ${errors.join('; ')}`)
-  await context.close()
-}
+})
 
 /** On a slow line: nothing can begin early, and the line shows how far it is. */
 async function waiting() {
@@ -132,7 +143,7 @@ async function broken() {
   await page.close()
 }
 
-const parts = { offline, waiting, broken }
+const parts = { flight, museum, waiting, broken }
 const only = process.argv[4]
 await Promise.all(Object.entries(parts).filter(([n]) => !only || n === only).map(async ([n, f]) => { try { await f() } catch (e) { check(false, `${n}: ${e.message.split('\n')[0]}`) } }))
 await browser.close()

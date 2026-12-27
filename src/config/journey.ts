@@ -281,7 +281,7 @@ export const chapters: Chapter[] = [
       { text: 'Walk with us through the story of a nation.' },
       ...hallwayFrames.flatMap((f) => f.narration),
     ],
-    timing: { arrive: 3, hold: 48, leave: 3, rest: 4.8, titleFor: 3 },
+    timing: { arrive: 3, hold: 48, leave: 3, rest: 0.6, titleFor: 1.2 },
     ambience: 'none',
     piano: true,
     placeholderColour: '#2A1E14',
@@ -381,6 +381,12 @@ export const journeySettings = {
   maxLead: 2.4,
   /** Autoplay cruising speed, in felt units per second. It slows down by itself to wait for the narration. */
   autoplaySpeed: 1.7,
+  /**
+   * The museum walk stops at every frame. Felt units per second while scrolling, on the way between two frames and
+   * at a frame, so none can be rushed past, and while the journey plays by itself. Then the seconds autoplay
+   * rests at a frame when nothing is said there, for the hundred days a little longer.
+   */
+  museum: { walkSpeed: 1.6, standSpeed: 0.9, autoplaySpeed: 1, maxLead: 1.5, linger: 4, lingerQuiet: 5 },
   /** Milliseconds without scroll input before the page settles into a stop close by. */
   snapIdleMs: 260,
   /** How close a stop must be to settle into it, in felt units. */
