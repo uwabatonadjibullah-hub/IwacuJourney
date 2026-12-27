@@ -8,6 +8,8 @@ import { Hall, nearestStop, QUIET, REMEMBER } from './hall'
 import { drumPosition } from '../systems/audioDirector'
 import { inHall, museumStore, picker, stories } from '../systems/museum'
 import { pickExhibit, Reader } from './reader'
+import { Stroller } from './stroller'
+import { asked } from '../systems/stroll'
 import { Kigali, PARK } from './kigali'
 import { baseFov, setScreen, bank, galaxyGaze, hallToKigali, kigaliPose, KIGALI_SITE, linkStages, nyanzaPose, NYANZA_SITE, PORTAL_CROSS, type Pose, spaceDistance, spaceRoll, STAGE_SWAP, sunEast, sunHeight, virungaPose, VIRUNGA_SITE } from './path'
 import { loadParts, type Parts } from './props'
@@ -245,6 +247,9 @@ export class World {
     for (const m of [this.space.galaxy, this.space.small, this.space.far]) m.uniforms.uPx.value = (h * dpr) / 1.15
   }
 
+  private stroller = new Stroller()
+  /** 1 while the visitor walks freely. */
+  private loose = 0
   private poseNow!: Pose
   private spaceQ = new THREE.Quaternion()
   private t = 0
@@ -287,10 +292,12 @@ export class World {
     const base = baseFov(this.aspect)
     const within = t > 114 && t < 172
     if (!within) this.reader.reset()
-    const away = within && this.reader.apply(pose, dt, base, this.aspect)
+    const strolling = within && this.stroller.apply(pose, this.reader.last, dt)
+    const away = within && this.reader.apply(pose, dt, base, this.aspect, strolling)
+    this.loose += ((strolling ? 1 : 0) - this.loose) * clamp(dt * 3)
     // The camera breathes, so the world is never frozen. It holds perfectly still for frame 6 and the hundred days.
     const still = smooth(REMEMBER[0], QUIET[0], t) * (1 - smooth(REMEMBER[1], REMEMBER[1] + 0.3, t))
-    const live = (1 - still) * (away ? 1 - 0.7 * this.reader.held : 1)
+    const live = (1 - still) * (away ? 1 - 0.7 * this.reader.held : 1) * (1 - 0.75 * this.loose)
     const sway = Math.min(pose.alt, 3e5) * 0.004 * live
     pose.pos.x += Math.sin(time * 0.31) * sway
     pose.pos.y += Math.sin(time * 0.43 + 1) * sway * 0.7
@@ -331,11 +338,11 @@ export class World {
     if (t > 106 && t < 176 && this.hall) {
       const open = museumStore.get().open
       // The full picture is there by itself at every stop. A click is only for the words.
-      const want = open >= 0 ? open : nearestStop(t)
+      const want = open >= 0 ? open : strolling && this.stroller.facing >= 0 ? this.stroller.facing : nearestStop(t)
       if (want !== this.shown) { this.shown = want; this.hall.show(stories[want].id) }
       const over = this.pointing && inHall(t) ? pickExhibit(this.pointer.x, this.pointer.y, this.camera) : -1
       this.hall.hot = over === open ? -1 : over
-      const hand = over >= 0 && over !== open ? 'pointer' : ''
+      const hand = asked.dragging ? 'grabbing' : over >= 0 && over !== open ? 'pointer' : this.pointing && open < 0 && inHall(t) ? 'grab' : ''
       if (document.body.style.cursor !== hand) document.body.style.cursor = hand
       this.hall.update(t)
     } else if (document.body.style.cursor) document.body.style.cursor = ''

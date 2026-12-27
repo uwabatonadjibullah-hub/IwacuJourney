@@ -201,6 +201,26 @@ const plaque = (title: string) => lettered(1024, 700, (g) => {
   g.stroke()
 })
 
+/** The evening outside the door, too bright to make out from in here: sky, a far hill, the earth of the yard. Below it, its reflection. */
+function daylight() {
+  const c = document.createElement('canvas')
+  c.width = 128
+  c.height = 256
+  const g = c.getContext('2d')!
+  const up = g.createLinearGradient(0, 0, 0, 256)
+  const at: Array<[number, string]> = [[0, '#c98a4a'], [0.5, '#f1c886'], [0.66, '#f6dba6'], [0.7, '#a9764a'], [0.76, '#86512f'], [1, '#4a2a18']]
+  for (const [k, colour] of at) { up.addColorStop(k / 2, colour); up.addColorStop(1 - k / 2, colour) }
+  g.fillStyle = up
+  g.fillRect(0, 0, 128, 256)
+  const across = g.createLinearGradient(0, 0, 128, 0)
+  for (const [k, a] of [[0, 0.75], [0.3, 0], [0.7, 0], [1, 0.75]]) across.addColorStop(k, `rgba(30,14,6,${a})`)
+  g.fillStyle = across
+  g.fillRect(0, 0, 128, 256)
+  const t = new THREE.CanvasTexture(c)
+  t.colorSpace = THREE.SRGBColorSpace
+  return t
+}
+
 /** A flat piece showing one part of a sheet of pictures. */
 const quad = (w: number, h: number, u0: number, v0: number, u1: number, v1: number) => {
   const q = new THREE.PlaneGeometry(w, h)
@@ -217,6 +237,7 @@ export class Hall {
   private glow: THREE.PointLight
   private sheet = new THREE.MeshBasicMaterial({ transparent: true })
   private sheetBelow = new THREE.MeshBasicMaterial()
+  private door = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 7.6), new THREE.MeshBasicMaterial({ map: daylight() }))
   private mirror: THREE.Object3D
   private pictures!: THREE.ShaderMaterial
   private halo!: THREE.MeshBasicMaterial
@@ -329,6 +350,10 @@ export class Hall {
     this.group.add(veil)
     sheet.position.set(PORTAL.x, -PORTAL.y, end - 0.3)
     this.group.add(sheet)
+    // Daylight in the doorway, for those who turn round. It reaches as far below the floor, as its reflection.
+    this.door.rotation.y = Math.PI
+    this.door.position.set(0, 0, start + 0.3)
+    this.group.add(this.door)
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(half * 2.2, L + 1).rotateX(-Math.PI / 2), std({ color: '#2a1812', roughness: 0.5, transparent: true, opacity: 0.86 }))
     floor.position.set(0, 0.0, mid)
     floor.renderOrder = 3
@@ -365,7 +390,7 @@ export class Hall {
         parts.push(box(W + t, t, d, 0, H / 2, d / 2, c), box(W + t, t, d, 0, -H / 2, d / 2, c), box(t, H, d, -W / 2, 0, d / 2, c), box(t, H, d, W / 2, 0, d / 2, c))
       }
       // The case behind, let into the wall, and the board for the title.
-      parts.push(box(w + 0.2, h + 0.2, 1.2, 0, 0, -0.62, '#3a2114'), box(1.42, 0.42, 0.9, 0, -h / 2 - 0.47, -0.44, '#24160d'))
+      parts.push(box(w + 0.2, h + 0.2, 1.2, 0, 0, -0.62, '#6e4027'), box(1.42, 0.42, 0.9, 0, -h / 2 - 0.47, -0.44, '#24160d'))
       if (!e.quiet) parts.push(box(0.05, 0.05, 0.3, 0, h / 2 + 0.26, 0.13, '#c79a4e'), box(Math.min(0.9, w * 0.6), 0.055, 0.075, 0, h / 2 + 0.25, 0.3, '#c79a4e'))
       wood.push(merge(parts).applyMatrix4(place))
       const c = cells[e.id]
@@ -465,7 +490,7 @@ export class Hall {
       // The case behind, the board for the title, two feet, and a lamp above.
       const foot = e.at.y - h / 2 - 0.2
       parts.push(
-        box(w + 0.5, h + 0.5, 0.26, 0, 0, -0.14, '#3a2114'), box(2.12, 0.5, 0.16, 0, -h / 2 - 0.58, 0.0, '#24160d'), box(2.2, 0.035, 0.19, 0, -h / 2 - 0.31, 0.01, '#c79a4e'),
+        box(w + 0.5, h + 0.5, 0.26, 0, 0, -0.14, '#8a5230'), box(2.12, 0.5, 0.16, 0, -h / 2 - 0.58, 0.0, '#24160d'), box(2.2, 0.035, 0.19, 0, -h / 2 - 0.31, 0.01, '#c79a4e'),
         box(0.12, foot, 0.16, -w * 0.36, -h / 2 - 0.2 - foot / 2, -0.14, '#24160d'), box(0.12, foot, 0.16, w * 0.36, -h / 2 - 0.2 - foot / 2, -0.14, '#24160d'),
         box(0.05, 0.05, 0.34, 0, h / 2 + 0.42, 0.15, '#c79a4e'), box(w * 0.55, 0.07, 0.09, 0, h / 2 + 0.41, 0.34, '#c79a4e'),
       )
@@ -545,6 +570,8 @@ export class Hall {
     this.sheetBelow.color.copy(this.sheet.color)
     this.sheet.opacity = 1 - smooth(155.5, 160.5, t)
     this.sheet.visible = this.sheet.opacity > 0.004
+    this.door.visible = t > 117
+    this.door.material.color.setScalar(0.95 * k)
     this.mirror.visible = t > 112.2
     // Three lamps take turns, each moving on only while it is dark.
     this.lights.forEach((l, j) => {

@@ -143,6 +143,10 @@ export function setReading(r: typeof reading, wasTold = false) {
   inside = 0
 }
 
+/** While the visitor walks freely, a line that has begun may end, but no new one starts. */
+let strolling = false
+export function setStrolling(s: boolean) { strolling = s; inside = 0 }
+
 function narrate(t: number, dt: number) {
   if (!sheet || reading) return
   const i = beatAt(t)
@@ -150,7 +154,7 @@ function narrate(t: number, dt: number) {
   inside = i >= 0 ? inside + dt : 0
   // Frame 6 is spoken into complete silence, so it waits until every other sound has gone.
   const hushed = i < 0 || !beats[i].quiet || (!piano?.level && [...scenes.values()].every((b) => !b.level))
-  if (i >= 0 && i !== current && inside > 0.25 && heard !== i && hushed) speak(i)
+  if (i >= 0 && !strolling && i !== current && inside > 0.25 && heard !== i && hushed) speak(i)
   if (current < 0) return
   const cue = sheet.beats[beats[current].id]
   const next = beats[current + 1]

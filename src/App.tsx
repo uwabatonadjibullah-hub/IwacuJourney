@@ -7,7 +7,8 @@ import { isReady, loadStore } from './systems/preload'
 import { useJourney } from './systems/useJourney'
 import { initSound, soundReport, soundStore, unlock } from './systems/audioDirector'
 import { autoplayStore, initAutoplay, pause, play } from './systems/autoplay'
-import { closeExhibit, initMuseum, museumStore, openExhibit, picker, stories } from './systems/museum'
+import { closeExhibit, inHall, initMuseum, museumStore, openExhibit, picker, stories } from './systems/museum'
+import { asked, continueFlow, endStroll, initStroll, strollStore } from './systems/stroll'
 import { exhibitTime } from './world/path'
 import EnterScreen from './ui/EnterScreen'
 import ChapterTitle from './ui/ChapterTitle'
@@ -39,12 +40,16 @@ export default function App() {
     const stopScroll = initScroll()
     const stopSound = initSound()
     const stopMuseum = initMuseum()
+    const stopStroll = initStroll({
+      able: () => isReady() && inHall() && !menuRef.current && museumStore.get().open < 0,
+      onFrame: (x, y) => picker.at(x, y) >= 0,
+    })
     const stopAutoplay = initAutoplay()
     const stopStops = initChapterStops()
     const stopKeys = initKeyboard({
       onEscape: () => { if (!isReady()) return; if (museumStore.get().open >= 0) closeExhibit(); else setMenuOpen((o) => !o) },
       onEnterKey: () => { if (journeyStore.get().index === 0) enter() },
-      isMenuOpen: () => !isReady() || menuRef.current || museumStore.get().open >= 0,
+      isMenuOpen: () => !isReady() || menuRef.current || strollStore.get() || museumStore.get().open >= 0,
     })
     if (import.meta.env.DEV) {
       // Test hooks for the Playwright checks. Not included in production builds.
@@ -52,11 +57,12 @@ export default function App() {
         __journey: {
           ready: isReady, goToChapter, getTime, state: journeyStore.get, segments, currentStopIndex, seek, soundReport,
           sound: soundStore.get, playing: autoplayStore.get, play, pause,
+          stroll: { free: strollStore.get, go: continueFlow, asked },
           museum: { times: exhibitTime, open: openExhibit, close: closeExhibit, state: museumStore.get, stories, pick: (x: number, y: number) => picker.at(x, y), view: () => picker.view() },
         },
       })
     }
-    return () => { stopKeys(); stopStops(); stopAutoplay(); stopMuseum(); stopSound(); stopScroll() }
+    return () => { stopKeys(); stopStops(); stopAutoplay(); stopStroll(); stopMuseum(); stopSound(); stopScroll() }
   }, [])
 
   return (
@@ -76,7 +82,7 @@ export default function App() {
       <ChapterTitle />
       <ClosingCard onReplay={replay} />
       <Captions />
-      {ready && <Controls canPlay={!onEnterScreen} onPlay={() => { closeExhibit(false); enter() }} onPause={pause} onMenu={() => { closeExhibit(false); pause(); setMenuOpen(true) }} />}
+      {ready && <Controls canPlay={!onEnterScreen} onPlay={() => { closeExhibit(false); endStroll(); enter() }} onPause={pause} onMenu={() => { closeExhibit(false); pause(); setMenuOpen(true) }} />}
       <PlaceholderBadge />
       <MuseumHint hidden={menuOpen} />
       <MuseumPanel />

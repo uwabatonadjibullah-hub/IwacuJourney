@@ -153,6 +153,16 @@ only opens the words. The wheel, the keys and autoplay all go from frame
 to frame and pass none by. Frame 6 keeps no picture, only its words on
 dark stone.
 
+**Walking freely.** The flight goes on by itself, or with the wheel from
+frame to frame, until the visitor drags any place that is not a frame.
+From then on the mouse turns the view all the way round and the wheel
+walks where the visitor looks, never through a wall or a standing frame.
+On a phone a swipe sideways turns and a swipe up or down walks; the arrow
+keys do the same. Frames still open with a click. No new narration starts
+during the walk, and light and music follow the place. The button
+"Continue the Flow", top middle, carries the camera back to the path and
+plays on from the nearest frame. See stroll.ts and stroller.ts.
+
 **The walk of one hundred days.** After frame 6 the hall stays dark and
 silent for a stretch of thirteen pictures that follow the 1994 Genocide
 against the Tutsi in the order of the days, from the night of 6 April to

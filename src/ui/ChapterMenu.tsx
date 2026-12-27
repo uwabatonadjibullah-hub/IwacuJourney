@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { chapters, hallwayFrames, uiText } from '../config/journey'
 import { goToChapter } from '../systems/chapterStops'
+import { endStroll } from '../systems/stroll'
 import { useJourney } from '../systems/useJourney'
 
 interface Props {
@@ -65,7 +66,7 @@ export default function ChapterMenu({ open, onClose }: Props) {
                 type="button"
                 tabIndex={open ? 0 : -1}
                 className={i === index ? 'menuItem isActive' : 'menuItem'}
-                onClick={() => { onClose(); goToChapter(i) }}
+                onClick={() => { onClose(); endStroll(); goToChapter(i) }}
               >
                 <span className="menuNumber">{c.number}</span>
                 <span className="menuName">{c.title}</span>

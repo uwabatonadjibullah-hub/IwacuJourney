@@ -9,6 +9,7 @@ import { exhibitTime } from '../world/path'
 import { setReading } from './audioDirector'
 import { autoplayStore, pause, play, taps } from './autoplay'
 import { cancelTravel } from './chapterStops'
+import { strollStore } from './stroll'
 import { getLenis, getTime, seek, setDrive } from './scrollTimeline'
 
 /** The words of every exhibit, in the order they are met. */
@@ -63,8 +64,10 @@ export function closeExhibit(carryOn = true) {
   const i = state.open
   if (i < 0) return
   set(-1)
-  seek(exhibitTime[i])
   setReading(null, exhibits[i].kind !== 'wall')
+  // Whoever was walking freely goes on doing so.
+  if (strollStore.get()) return
+  seek(exhibitTime[i])
   getLenis()?.start()
   setDrive('wheel')
   if (resume && carryOn) play()
@@ -85,7 +88,7 @@ export function initMuseum(): () => void {
   let down: { x: number; y: number; at: number } | null = null
   let mine = false
   const onDown = (e: PointerEvent) => {
-    mine = state.open >= 0 || picker.at(e.clientX, e.clientY) >= 0
+    mine = strollStore.get() || state.open >= 0 || picker.at(e.clientX, e.clientY) >= 0
     down = e.button === 0 && !(e.target as HTMLElement).closest(UI) ? { x: e.clientX, y: e.clientY, at: e.timeStamp } : null
   }
   const onUp = (e: PointerEvent) => {

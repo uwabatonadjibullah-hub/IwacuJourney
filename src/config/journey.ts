@@ -386,7 +386,11 @@ export const journeySettings = {
    * at a frame, so none can be rushed past, and while the journey plays by itself. Then the seconds autoplay
    * rests at a frame when nothing is said there, for the hundred days a little longer.
    */
-  museum: { walkSpeed: 1.6, standSpeed: 0.9, autoplaySpeed: 1, maxLead: 1.5, linger: 4, lingerQuiet: 5 },
+  museum: { walkSpeed: 1.6, standSpeed: 0.9, autoplaySpeed: 1, maxLead: 1.5, linger: 4, lingerQuiet: 5,
+    // Walking freely: metres for one notch of the wheel and for a swipe over the whole screen, metres a second at most,
+    // metres that may be saved up, and radians turned by a drag as long as the screen is high.
+    strollPerNotch: 0.9, strollPerSwipe: 6, strollSpeed: 2.8, strollLead: 1.8, turnPerScreen: 1.7,
+  },
   /** Milliseconds without scroll input before the page settles into a stop close by. */
   snapIdleMs: 260,
   /** How close a stop must be to settle into it, in felt units. */
@@ -436,8 +440,11 @@ export const uiText = {
   captionsOff: 'Hide captions',
   transcript: 'Read the full story',
   transcriptBack: 'Back to chapters',
-  museumHint: 'Click a frame to read its story',
-  museumHintTouch: 'Tap a frame to read its story',
+  museumHint: 'Click a frame to read it, drag anywhere else to look around',
+  museumHintTouch: 'Tap a frame to read it, swipe sideways to look around',
+  strollContinue: 'Continue the Flow',
+  strollHint: 'Drag to look around, scroll to walk, click a frame to read it',
+  strollHintTouch: 'Swipe sideways to turn, up to walk, tap a frame to read it',
   museumRead: 'Read the nearest frame',
   museumAll: 'All frames',
   museumIndex: 'Every frame in the museum',

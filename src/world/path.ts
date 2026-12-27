@@ -50,6 +50,23 @@ let stands: Stand[] = []
 /** Set by the world when the screen changes shape. */
 export function setScreen(aspect: number) { stands = exhibits.map((_, i) => standBefore(i, aspect)) }
 setScreen(1.6)
+/** The place before an exhibit, on this screen. */
+export const standAt = (i: number) => stands[i]
+/** The time of the walk that belongs to a place along the hall, for a visitor who walks freely. */
+export function timeInHall(z: number): number {
+  let za = ENTRY.z
+  let ta = WALK[0] + 0.1
+  if (z >= za) return ta
+  for (let i = 0; i < stands.length; i++) {
+    // The stands go a little back and forth, but the way through the hall only leads on.
+    const zb = Math.min(za - 0.01, stands[i].z)
+    const tb = (stops[i][0] + stops[i][1]) / 2
+    if (z >= zb) return lerp(ta, tb, (za - z) / (za - zb))
+    za = zb
+    ta = tb
+  }
+  return ta
+}
 const ENTRY: Stand = { x: 0, y: 1.95, z: -39.5, yaw: 0, d: 0 }
 const PUSH = 0.05
 const outZ = track([[WALK[1], PORTAL.z + 7.5], [164, PORTAL.z + 6.4], [169, PORTAL.z + 3.6], [173.4, PORTAL.z + 0.5], [175, PORTAL.z - 2.2]])
