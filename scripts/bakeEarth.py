@@ -63,7 +63,7 @@ def elevation(w, s, e, n, px, z, name):
     h = gaussian_filter(h, .7)
     v = np.clip(h * 8, 0, 65535).astype(np.uint16)   # eighths of a metre
     rgb = np.zeros((px, px, 3), np.uint8); rgb[..., 0] = v >> 8; rgb[..., 1] = v & 255
-    Image.fromarray(rgb).save(os.path.join(out, f'{name}Height.png'), optimize=True)
+    Image.fromarray(rgb).save(os.path.join(out, f'{name}Height.webp'), lossless=True, quality=100, method=6, exact=True)
     print(name, 'height', h.min(), h.max(), len(jobs), 'tiles')
     return h
 

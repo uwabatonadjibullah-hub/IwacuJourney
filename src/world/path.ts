@@ -4,9 +4,8 @@
  */
 import * as THREE from 'three'
 import { EARTH_R } from './air'
-import { exhibits, frameTime, frameZ, PORTAL, QUIET, REMEMBER } from './hall'
+import { exhibits, PORTAL, stopAt, stops, WALK } from './hall'
 import { clamp, lerp, smooth, track } from './util'
-import { hallwayFrames } from '../config/journey'
 
 /** Distance to the Sun in the space stage. */
 export const spaceDistance = (() => {
@@ -31,31 +30,67 @@ const gaze = {
   z: track([[57, 0], [60.3, -1200], [64, -900], [70, -320], [74, -40], [77, 5], [79.4, 20], [83, 16.5], [86.5, 0], [91, -22], [95, -32], [109, -34], [113, -50], [116, -60]]),
 }
 
-// Walking the hall: slow before each frame, still before frame 6, then out through the last one.
-const near = 3.3
-const hallKeysZ: Array<[number, number]> = [[116, -39.5]]
-frameTime.forEach((t, i) => {
-  if (i === 5) hallKeysZ.push([QUIET[0], frameZ(i) + near], [QUIET[1], frameZ(i) + near])
-  else hallKeysZ.push([t - 1.1, frameZ(i) + near + 0.55], [t + 1.1, frameZ(i) + near - 0.2])
-})
-hallKeysZ.push([164, PORTAL.z + 6.4], [169, PORTAL.z + 3.6], [173.4, PORTAL.z + 0.5], [175, PORTAL.z - 2.2])
-const hallZ = track(hallKeysZ)
-const sideKeys: Array<[number, number]> = [[116, 0]]
-const lookX: Array<[number, number]> = [[116, 0]]
-frameTime.forEach((t, i) => {
-  const s = i % 2 ? 1 : -1
-  const [a, b] = i === 5 ? QUIET : [t - 1.0, t + 1.0]
-  sideKeys.push([a, -s * 0.62], [b, -s * 0.62])
-  lookX.push([a, s * 0.72], [b, s * 0.72])
-  // Along the hundred days the visitor walks in the middle and looks ahead.
-  if (i === 5) { sideKeys.push([QUIET[1] + 1.3, 0], [REMEMBER[1] - 0.6, 0]); lookX.push([QUIET[1] + 1.3, 0], [REMEMBER[1] - 0.6, 0]) }
-})
-sideKeys.push([163, 0], [178, 0])
-lookX.push([161.5, 0], [178, 0])
-const hallSide = track(sideKeys)
-const hallYaw = track(lookX)
-const hallY = track([[109, 1.75], [116, 1.95], [160, 1.95], [168, PORTAL.y], [178, PORTAL.y]])
-const hallPitch = track([[116, 0], [119, 0.03], [158, 0.03], [164, 0], [178, 0]])
+// Walking the hall: a stop before every single picture, face to face, then out through the last frame.
+/** The angle of view for a screen of this shape, before speed widens it. */
+export const baseFov = (aspect: number) => (aspect < 0.8 ? 74 : lerp(68, 58, clamp((aspect - 0.8) / 0.9)))
+interface Stand { x: number; y: number; z: number; yaw: number; d: number }
+/** Where to stand so that a picture and its plaque fill the view comfortably on this screen. */
+function standBefore(i: number, aspect: number): Stand {
+  const e = exhibits[i]
+  if (e.kind === 'portal') return { x: 0, y: 1.98, z: PORTAL.z + 7.5, yaw: 0, d: 7.5 }
+  const tan = Math.tan((baseFov(aspect) * Math.PI) / 360)
+  const d = Math.max((e.h + 0.85) / (2 * tan * 0.76), e.w / (2 * tan * aspect * 0.86))
+  // Not quite square on to the pictures on the walls, so there is less turning from side to side.
+  const s = Math.sign(e.at.x)
+  const yaw = s * (e.kind === 'wall' ? Math.abs(e.turn) - 0.2 : Math.abs(e.turn))
+  const x = clamp(e.at.x - Math.sin(yaw) * d, -2.6, 2.6)
+  return { x, y: e.at.y + e.hit.y, z: e.at.z + Math.cos(yaw) * d, yaw, d }
+}
+let stands: Stand[] = []
+/** Set by the world when the screen changes shape. */
+export function setScreen(aspect: number) { stands = exhibits.map((_, i) => standBefore(i, aspect)) }
+setScreen(1.6)
+/** The place before an exhibit, on this screen. */
+export const standAt = (i: number) => stands[i]
+/** The time of the walk that belongs to a place along the hall, for a visitor who walks freely. */
+export function timeInHall(z: number): number {
+  let za = ENTRY.z
+  let ta = WALK[0] + 0.1
+  if (z >= za) return ta
+  for (let i = 0; i < stands.length; i++) {
+    // The stands go a little back and forth, but the way through the hall only leads on.
+    const zb = Math.min(za - 0.01, stands[i].z)
+    const tb = (stops[i][0] + stops[i][1]) / 2
+    if (z >= zb) return lerp(ta, tb, (za - z) / (za - zb))
+    za = zb
+    ta = tb
+  }
+  return ta
+}
+const ENTRY: Stand = { x: 0, y: 1.95, z: -39.5, yaw: 0, d: 0 }
+const PUSH = 0.05
+const outZ = track([[WALK[1], PORTAL.z + 7.5], [164, PORTAL.z + 6.4], [169, PORTAL.z + 3.6], [173.4, PORTAL.z + 0.5], [175, PORTAL.z - 2.2]])
+const outY = track([[WALK[1], 1.98], [168, PORTAL.y], [178, PORTAL.y]])
+const glide = (x: number) => x * x * x * (x * (x * 6 - 15) + 10)
+function walk(t: number): Stand {
+  if (t >= WALK[1]) return { x: 0, y: outY(t), z: outZ(t), yaw: 0, d: 0 }
+  if (t <= WALK[0]) { const k = clamp((t - 116) / (WALK[0] - 116)); return { ...ENTRY, z: ENTRY.z - 0.35 * k } }
+  const at = stopAt(t)
+  // A slow step closer while standing there, except along the hundred days, where nothing moves.
+  const near = (i: number, k: number): Stand => {
+    const s = stands[i]
+    const p = exhibits[i].quiet || exhibits[i].kind === 'portal' ? 0 : (k - 0.5) * PUSH * s.d
+    return { ...s, x: s.x + Math.sin(s.yaw) * p, z: s.z - Math.cos(s.yaw) * p }
+  }
+  if (at >= 0) return near(at, (t - stops[at][0]) / (stops[at][1] - stops[at][0]))
+  const next = stops.findIndex(([a]) => a > t)
+  const from = next === 0 ? { ...ENTRY, z: ENTRY.z - 0.35 } : near(next - 1, 1)
+  const to = near(next, 0)
+  const a = next === 0 ? WALK[0] : stops[next - 1][1]
+  const k = glide((t - a) / (stops[next][0] - a))
+  return { x: lerp(from.x, to.x, k), y: lerp(from.y, to.y, k), z: lerp(from.z, to.z, k), yaw: lerp(from.yaw, to.yaw, k), d: 0 }
+}
+const doorY = track([[109, 1.75], [116, 1.95]])
 
 export const KIGALI_SITE = { lat: -1.9546, lon: 30.0925 }
 export const VIRUNGA_SITE = { lat: -1.475, lon: 29.505 }
@@ -117,21 +152,15 @@ const VIEWX = -0.76
 const VIEWZ = -0.65
 
 export function hallPoint(t: number, out = new THREE.Vector3()) {
-  return out.set(hallSide(t), hallY(t), hallZ(t))
+  const w = walk(t)
+  return out.set(w.x, w.y, w.z)
 }
 export function hallToKigali(p: THREE.Vector3) {
   return p.clone().sub(new THREE.Vector3(PORTAL.x, PORTAL.y, PORTAL.z)).multiplyScalar(GROW).applyQuaternion(TURN).add(OPEN)
 }
 
-/** The moment in the walk when each exhibit is close by. */
-export const exhibitTime = exhibits.map((e) => {
-  if (e.kind === 'portal') return 162
-  if (e.kind === 'window') return frameTime[hallwayFrames.findIndex((f) => f.id === e.id)]
-  let a = 116
-  let b = 164
-  for (let k = 0; k < 30; k++) { const m = (a + b) / 2; if (hallZ(m) > e.at.z + 3) a = m; else b = m }
-  return a
-})
+/** The middle of the visitor's stop before each exhibit. */
+export const exhibitTime = stops.map(([a, b]) => (a + b) / 2)
 /** How the page is laid out while a frame is open: how much of the picture is left for the frame, and where. */
 export interface Room { fov: number; aspect: number; below: number; beside: number }
 /** Straight in front of an exhibit, set so that it fills the free part of the screen. */
@@ -174,10 +203,9 @@ export function nyanzaPose(t: number, ground: number, height: (x: number, z: num
   const pos = new THREE.Vector3()
   const quat = new THREE.Quaternion()
   if (t >= 116) {
-    hallPoint(t, pos)
-    const yaw = hallYaw(t)
-    const p = hallPitch(t)
-    pa.set(Math.sin(yaw) * Math.cos(p), Math.sin(p), -Math.cos(yaw) * Math.cos(p))
+    const w = walk(t)
+    pos.set(w.x, w.y, w.z)
+    pa.set(Math.sin(w.yaw), 0, -Math.cos(w.yaw))
     aim(pa, UP, quat)
     return { stage: 'nyanza', pos, quat, alt: pos.y }
   }
@@ -204,7 +232,7 @@ export function nyanzaPose(t: number, ground: number, height: (x: number, z: num
     const yaw = 0
     pb.set(Math.sin(yaw), 0, -1)
     pa.lerp(pb, smooth(113, 116, t)).normalize()
-    pos.y = hallY(t)
+    pos.y = doorY(t)
   }
   // Looking straight down, north is up. Looking ahead, the sky is up. The change between them is gradual.
   const flat = Math.hypot(pa.x, pa.z)

@@ -6,6 +6,7 @@
 import { Howl, Howler } from 'howler'
 import { chapters, soundSettings as S, type Ambience } from '../config/journey'
 import { beatAt, beats, SILENCE } from './beats'
+import { file, fileNow } from './preload'
 import { getTime, locate, segments } from './scrollTimeline'
 
 interface Cue { start: number; end: number; lines: Array<{ t: number; end: number; text: string }> }
@@ -21,8 +22,8 @@ class Bed {
   private pass = -1
   private last = -1
   private want = false
-  constructor(file: string, private length: number) {
-    this.howl = new Howl({ src: [file], volume: 0 })
+  constructor(url: string, private length: number) {
+    this.howl = new Howl({ src: [fileNow(url)], format: ['mp3'], volume: 0 })
   }
   private begin() {
     this.last = this.pass
@@ -81,7 +82,7 @@ export function unlock() {
   unlocked = true
   Howler.autoSuspend = false
   Howler.mute(ui.muted)
-  voice = new Howl({ src: [sheet?.file ?? '/audio/narrationFull.mp3'], volume: S.narration })
+  voice = new Howl({ src: [fileNow(sheet?.file ?? '/audio/narrationFull.mp3')], format: ['mp3'], volume: S.narration })
   piano = new Bed(S.loops.piano.file, S.loops.piano.length)
   void Howler.ctx?.resume()
   set({ unlocked: true })
@@ -142,6 +143,10 @@ export function setReading(r: typeof reading, wasTold = false) {
   inside = 0
 }
 
+/** While the visitor walks freely, a line that has begun may end, but no new one starts. */
+let strolling = false
+export function setStrolling(s: boolean) { strolling = s; inside = 0 }
+
 function narrate(t: number, dt: number) {
   if (!sheet || reading) return
   const i = beatAt(t)
@@ -149,7 +154,7 @@ function narrate(t: number, dt: number) {
   inside = i >= 0 ? inside + dt : 0
   // Frame 6 is spoken into complete silence, so it waits until every other sound has gone.
   const hushed = i < 0 || !beats[i].quiet || (!piano?.level && [...scenes.values()].every((b) => !b.level))
-  if (i >= 0 && i !== current && inside > 0.25 && heard !== i && hushed) speak(i)
+  if (i >= 0 && !strolling && i !== current && inside > 0.25 && heard !== i && hushed) speak(i)
   if (current < 0) return
   const cue = sheet.beats[beats[current].id]
   const next = beats[current + 1]
@@ -190,7 +195,7 @@ export function updateSound(dt: number) {
   const ducked = speaking || here === 'drums'
   piano!.update(chapter.piano && !quiet ? S.piano * (ducked ? S.duck : 1) : 0, dt, quiet ? 1.2 : S.crossfade)
 
-  // Scene sounds are loaded a chapter ahead and let go once well behind.
+  // Scene sounds are unpacked a chapter ahead and let go once well behind.
   const nearby = new Set<Ambience>([index - 1, index, index + 1].map((i) => chapters[i]?.ambience).filter((a) => a && a !== 'none') as Ambience[])
   for (const a of nearby) if (!scenes.has(a)) { const l = S.loops[a as keyof typeof S.loops]; scenes.set(a, new Bed(l.file, l.length)) }
   for (const [a, bed] of scenes) {
@@ -201,12 +206,10 @@ export function updateSound(dt: number) {
 
 export function initSound(): () => void {
   let alive = true
-  fetch('/captions/narrationCues.json').then((r) => r.json()).then((s: CueSheet) => { if (alive) sheet = s }).catch(() => { /* the journey still works without a narrator */ })
-  // Fetch the first sounds quietly once the page has settled, so they are ready when Enter is pressed.
-  const early = window.setTimeout(() => { for (const f of ['/audio/narrationFull.mp3', S.loops.piano.file]) void fetch(f).catch(() => {}) }, 6000)
+  file('/captions/narrationCues.json').then((at) => fetch(at)).then((r) => r.json()).then((s: CueSheet) => { if (alive) sheet = s }).catch(() => { /* the journey still works without a narrator */ })
   const onHide = () => { if (unlocked) void (document.hidden ? Howler.ctx?.suspend() : Howler.ctx?.resume()) }
   document.addEventListener('visibilitychange', onHide)
-  return () => { alive = false; window.clearTimeout(early); document.removeEventListener('visibilitychange', onHide) }
+  return () => { alive = false; document.removeEventListener('visibilitychange', onHide) }
 }
 
 /** For the checks: what is sounding now. */

@@ -4,12 +4,14 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { FullScreenQuad, Pass } from 'three/examples/jsm/postprocessing/Pass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 import { air, EARTH_R, makeSky } from './air'
-import { Hall, QUIET, REMEMBER } from './hall'
+import { Hall, nearestStop, QUIET, REMEMBER } from './hall'
 import { drumPosition } from '../systems/audioDirector'
 import { inHall, museumStore, picker, stories } from '../systems/museum'
 import { pickExhibit, Reader } from './reader'
+import { Stroller } from './stroller'
+import { asked } from '../systems/stroll'
 import { Kigali, PARK } from './kigali'
-import { bank, galaxyGaze, hallToKigali, kigaliPose, KIGALI_SITE, linkStages, nyanzaPose, NYANZA_SITE, PORTAL_CROSS, type Pose, spaceDistance, spaceRoll, STAGE_SWAP, sunEast, sunHeight, virungaPose, VIRUNGA_SITE } from './path'
+import { baseFov, setScreen, bank, galaxyGaze, hallToKigali, kigaliPose, KIGALI_SITE, linkStages, nyanzaPose, NYANZA_SITE, PORTAL_CROSS, type Pose, spaceDistance, spaceRoll, STAGE_SWAP, sunEast, sunHeight, virungaPose, VIRUNGA_SITE } from './path'
 import { loadParts, type Parts } from './props'
 import { makePuffs, type Puff } from './puffs'
 import { GALAXY_CENTRE, SolarBodies, Space } from './space'
@@ -67,6 +69,13 @@ const cloudBank = (n: number, seed: number, spread: number, y0: number, y1: numb
   return out.sort((p, q) => p.p[1] - q.p[1])
 }
 
+/**
+ * Moments that between them show everything there is. A place with shadows needs two of them close together:
+ * the shaders of the shadows depend on the light of the drawing before. Kigali comes back once after its
+ * shadows are gone, for those who scroll back.
+ */
+const WARM = [10, 24, 34, 37, 39, 41, 46, 54, 62, 70, 78, 88, 100, 110, 116, 130, 146, 151, 155.6, 156, 157, 165, 171, 174, 182, 192, 197, 156, 200, 206, 212, 220, 227]
+
 export class World {
   camera = new THREE.PerspectiveCamera(60, 1, 0.1, 1e4)
   private spaceCam = new THREE.PerspectiveCamera(60, 1, 0.01, 1e4)
@@ -94,7 +103,6 @@ export class World {
   /** Development and testing: what was drawn last. */
   info = { stage: '', alt: 0, calls: 0, triangles: 0, ready: false }
   private aspect = 1
-  private warm: Array<() => void> = []
 
   constructor(private gl: THREE.WebGLRenderer) {
     gl.autoClear = false
@@ -161,8 +169,40 @@ export class World {
     this.virunga.low = this.clouds(cloudBank(mobile ? 60 : 150, 29, 6500, -420, 60, 200, 560, 0.34, 900).concat(cloudBank(mobile ? 14 : 34, 31, 90, 1, 9, 5, 14, 0.16, 14)), this.virunga)
     linkStages(S, (x, z) => vr.height(x, z))
     this.info.ready = true
-    // Compile ahead of time so nothing stutters on the way.
-    this.warm = [this.nyanza.scene, this.hallScene, this.kigali.scene, this.virunga.scene].map((s) => () => void this.gl.compileAsync(s, this.camera))
+  }
+
+  /**
+   * Draws every place once, out of sight, so that shapes, pictures and shaders are already on the graphics card
+   * when the visitor gets there. Each hidden drawing is covered by the stars before the screen can show it.
+   */
+  async prepare(report: (share: number) => void): Promise<void> {
+    const scenes = [this.nyanza!.scene, this.hallScene, this.kigali!.scene, this.virunga!.scene]
+    // The shaders first, side by side where the browser can, in the form the drawing passes use.
+    for (const [i, s] of scenes.entries()) {
+      this.gl.setRenderTarget(this.composer.readBuffer)
+      const done = this.gl.compileAsync(s, this.camera)
+      this.gl.setRenderTarget(null)
+      await done
+      report((0.4 * (i + 1)) / scenes.length)
+    }
+    // A small drawing readies the graphics card just as well as a large one, and takes a fraction of the time.
+    this.small = true
+    this.fit()
+    // Nothing may be skipped for being out of view this time.
+    const culled: THREE.Object3D[] = []
+    for (const s of scenes) s.traverse((o) => { if (o.frustumCulled) { culled.push(o); o.frustumCulled = false } })
+    this.hall!.opened.visible = true
+    for (const [i, t] of WARM.entries()) {
+      this.frame(t, 0, 0)
+      this.frame(0, 0, 0)
+      report(0.4 + (0.6 * (i + 1)) / WARM.length)
+      await new Promise((r) => setTimeout(r, 0))
+    }
+    this.hall!.opened.visible = false
+    for (const o of culled) o.frustumCulled = true
+    this.small = false
+    this.fit()
+    this.frame(0, 0, 0)
   }
 
   private clouds(list: Puff[], s: Stage) {
@@ -184,18 +224,32 @@ export class World {
     return { scene, terrain, sky, sun, hemi }
   }
 
-  resize(w: number, h: number, dpr: number) {
-    this.composer.setPixelRatio(dpr)
+  /** Sizes the drawing to the screen, or to a small one while everything is being prepared. */
+  private fit() {
+    const [w, h, dpr] = this.screen
+    const k = this.small ? Math.min(1, 320 / (Math.max(w, h) * dpr)) : 1
+    this.composer.setPixelRatio(dpr * k)
     this.composer.setSize(w, h)
-    this.bloom.resolution.set(w * dpr * 0.5, h * dpr * 0.5)
+    this.bloom.resolution.set(w * dpr * k * 0.5, h * dpr * k * 0.5)
+  }
+  private small = false
+  private screen: [number, number, number] = [1, 1, 1]
+
+  resize(w: number, h: number, dpr: number) {
+    this.screen = [w, h, dpr]
+    this.fit()
     this.aspect = w / h
     const res = this.space.streaks.uniforms.uRes.value as THREE.Vector2
     res.set((w * dpr) / 2, (h * dpr) / 2)
+    setScreen(this.aspect)
     this.camera.aspect = this.spaceCam.aspect = this.aspect
     this.grade.mat.uniforms.uAspect.value = this.aspect
     for (const m of [this.space.galaxy, this.space.small, this.space.far]) m.uniforms.uPx.value = (h * dpr) / 1.15
   }
 
+  private stroller = new Stroller()
+  /** 1 while the visitor walks freely. */
+  private loose = 0
   private poseNow!: Pose
   private spaceQ = new THREE.Quaternion()
   private t = 0
@@ -226,7 +280,6 @@ export class World {
 
   /** Moves everything to timeline time t. `time` is the wall clock, `dt` the seconds since the last frame. */
   frame(t: number, time: number, dt: number) {
-    if (this.info.ready && this.warm.length && time % 0.2 < 0.1) this.warm.shift()!()
     // Until the ground has loaded, wait among the stars.
     if (!this.info.ready) t = Math.min(t, 34)
     this.t = t
@@ -236,13 +289,15 @@ export class World {
     this.parallax.lerp(this.pointer, clamp(dt * 2.2))
 
     const pose = this.poseAt(t)
-    const base = this.aspect < 0.8 ? 74 : lerp(68, 58, clamp((this.aspect - 0.8) / 0.9))
+    const base = baseFov(this.aspect)
     const within = t > 114 && t < 172
     if (!within) this.reader.reset()
-    const away = within && this.reader.apply(pose, dt, base, this.aspect)
+    const strolling = within && this.stroller.apply(pose, this.reader.last, dt)
+    const away = within && this.reader.apply(pose, dt, base, this.aspect, strolling)
+    this.loose += ((strolling ? 1 : 0) - this.loose) * clamp(dt * 3)
     // The camera breathes, so the world is never frozen. It holds perfectly still for frame 6 and the hundred days.
-    const still = smooth(QUIET[0] - 1.5, QUIET[0], t) * (1 - smooth(REMEMBER[1] - 0.5, REMEMBER[1] + 1, t))
-    const live = (1 - still) * (away ? 1 - 0.7 * this.reader.held : 1)
+    const still = smooth(REMEMBER[0], QUIET[0], t) * (1 - smooth(REMEMBER[1], REMEMBER[1] + 0.3, t))
+    const live = (1 - still) * (away ? 1 - 0.7 * this.reader.held : 1) * (1 - 0.75 * this.loose)
     const sway = Math.min(pose.alt, 3e5) * 0.004 * live
     pose.pos.x += Math.sin(time * 0.31) * sway
     pose.pos.y += Math.sin(time * 0.43 + 1) * sway * 0.7
@@ -282,10 +337,12 @@ export class World {
     if (pose.stage === 'nyanza' && t < 118) this.village?.update(time + this.drumShift, t, smooth(75, 90, t) * 0.9 + 0.08 + 0.02 * Math.sin(time * 0.4))
     if (t > 106 && t < 176 && this.hall) {
       const open = museumStore.get().open
-      if (open !== this.shown) { this.shown = open; this.hall.show(open < 0 ? null : stories[open].id) }
+      // The full picture is there by itself at every stop. A click is only for the words.
+      const want = open >= 0 ? open : strolling && this.stroller.facing >= 0 ? this.stroller.facing : nearestStop(t)
+      if (want !== this.shown) { this.shown = want; this.hall.show(stories[want].id) }
       const over = this.pointing && inHall(t) ? pickExhibit(this.pointer.x, this.pointer.y, this.camera) : -1
       this.hall.hot = over === open ? -1 : over
-      const hand = over >= 0 && over !== open ? 'pointer' : ''
+      const hand = asked.dragging ? 'grabbing' : over >= 0 && over !== open ? 'pointer' : this.pointing && open < 0 && inHall(t) ? 'grab' : ''
       if (document.body.style.cursor !== hand) document.body.style.cursor = hand
       this.hall.update(t)
     } else if (document.body.style.cursor) document.body.style.cursor = ''

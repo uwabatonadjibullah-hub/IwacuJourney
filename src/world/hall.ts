@@ -9,6 +9,7 @@ import { wallFrames } from '../config/museum'
 import atlas from '../config/museumAtlas.json'
 import { inAir } from './air'
 import { screenTexture, strawTexture, vertexPaint } from './props'
+import { picture } from '../systems/preload'
 import { clamp, instanced, lerp, loadColour, mat, merge, paint, smooth, track } from './util'
 
 /** Distance between one great window and the next. The pictures on the walls hang in between. */
@@ -21,16 +22,33 @@ const DAYS = (wallFrames.filter((f) => f.after === 6).length + 2) * RIB
 export const frameZ = (i: number) => FIRST - Math.min(i, 5) * SPACING - Math.max(0, i - 5) * DAYS
 export const HALL = { start: -37.5, end: frameZ(6) - 14.5, half: 4.3, height: 5.1 }
 export const PORTAL = { x: 0, y: 2.45, z: HALL.end, w: 4.6, h: 2.9 }
-/** When the camera stands before each frame, in timeline seconds. */
+/** When the camera stands before each great frame, in timeline seconds. */
 export const frameTime = [120.4, 125.4, 130.4, 135.4, 140.4, 145.6, 156]
 /** The visitor stands still before frame 6. */
 export const QUIET: [number, number] = [143.6, 147.8]
-/** From frame 6 until the walk of one hundred days is behind the visitor. No music, no movement but the walk. */
-export const REMEMBER: [number, number] = [QUIET[0], 153.6]
+/** The walk along the frames begins after a first look down the hall, and ends before the last frame. */
+export const WALK: [number, number] = [117.2, 161.2]
+/** How long the picture rests at a great frame, to either side of its time. */
+const REST = 0.45
+const greatStop = (i: number): [number, number] => (i === 5 ? QUIET : [frameTime[i] - REST, frameTime[i] + REST])
+/** Every picture on the walls has its own stop too. They share the time between two great frames evenly. */
+function wallStops(after: number): Array<[number, number]> {
+  const n = wallFrames.filter((f) => f.after === after).length
+  const from = after === 0 ? WALK[0] : greatStop(after - 1)[1]
+  const to = after === 7 ? WALK[1] : greatStop(after)[0]
+  const rest = (to - from) / 2 / n
+  const walk = (to - from) / 2 / (n + 1)
+  return Array.from({ length: n }, (_, k) => { const a = from + walk + k * (rest + walk); return [a, a + rest] })
+}
+/** The last picture before frame 6 is left, and the first one after it is reached. */
+const HUSH = wallStops(5).at(-1)![1]
+const DAYS_FROM = wallStops(6)[0][0]
+/** From the way to frame 6 until the walk of one hundred days is behind the visitor. No music, no movement but the walk. */
+export const REMEMBER: [number, number] = [HUSH, wallStops(6).at(-1)![1]]
 /** The light in the hall. It lowers and stays still for frame 6, and stays low along the hundred days. */
-export const hallLight = track([[112, 0.7], [116, 1], [141.6, 1], [143.6, 0.13], [147.8, 0.13], [149, 0.3], [153, 0.3], [155, 1], [176, 1]])
-/** The light on the quiet pictures. They too are dark while frame 6 is read. */
-const quietLight = track([[112, 0.8], [141.6, 0.8], [143.6, 0.2], [147.8, 0.2], [149, 0.72], [153.6, 0.72], [155, 0.8], [176, 0.8]])
+export const hallLight = track([[112, 0.7], [116, 1], [HUSH, 1], [QUIET[0], 0.13], [QUIET[1], 0.13], [DAYS_FROM, 0.3], [REMEMBER[1], 0.3], [frameTime[6] - REST, 1], [176, 1]])
+/** The light on the quiet pictures: lower while frame 6 is read, clear along the hundred days. */
+const quietLight = track([[112, 0.8], [HUSH, 0.8], [QUIET[0], 0.4], [QUIET[1], 0.4], [DAYS_FROM, 0.95], [REMEMBER[1], 0.95], [frameTime[6] - REST, 0.8], [176, 0.8]])
 
 /** Something in the hall that can be opened and read: a picture on the wall or one of the great windows. */
 export interface Exhibit {
@@ -87,6 +105,23 @@ const windows: Exhibit[] = hallwayFrames.map((f, i) => {
 })
 /** Everything that opens, in the order the visitor meets it. */
 export const exhibits: Exhibit[] = [...walls, ...windows].sort((a, b) => b.at.z - a.at.z)
+/** Where in the timeline the visitor stands before each exhibit: from, to. In the same order as the exhibits. */
+export const stops: Array<[number, number]> = exhibits.map((e) => {
+  const g = windows.indexOf(e)
+  if (e.kind === 'portal') return [WALK[1], 163]
+  if (g >= 0) return greatStop(g)
+  const f = wallFrames.find((q) => q.id === e.id)!
+  return wallStops(f.after)[wallFrames.filter((q) => q.after === f.after).indexOf(f)]
+})
+/** The stop the visitor stands at, or minus one on the way between two. */
+export const stopAt = (t: number) => stops.findIndex(([a, b]) => t >= a && t <= b)
+/** The stop closest to time t. */
+export function nearestStop(t: number): number {
+  let best = 0
+  let d = Infinity
+  stops.forEach(([a, b], i) => { const q = Math.max(a - t, t - b, 0); if (q < d) { d = q; best = i } })
+  return best
+}
 
 const std = (o: THREE.MeshStandardMaterialParameters) => inAir(new THREE.MeshStandardMaterial(o))
 const box = (w: number, h: number, d: number, x: number, y: number, z: number, c: string) => paint(new THREE.BoxGeometry(w, h, d).translate(x, y, z), c)
@@ -166,6 +201,26 @@ const plaque = (title: string) => lettered(1024, 700, (g) => {
   g.stroke()
 })
 
+/** The evening outside the door, too bright to make out from in here: sky, a far hill, the earth of the yard. Below it, its reflection. */
+function daylight() {
+  const c = document.createElement('canvas')
+  c.width = 128
+  c.height = 256
+  const g = c.getContext('2d')!
+  const up = g.createLinearGradient(0, 0, 0, 256)
+  const at: Array<[number, string]> = [[0, '#c98a4a'], [0.5, '#f1c886'], [0.66, '#f6dba6'], [0.7, '#a9764a'], [0.76, '#86512f'], [1, '#4a2a18']]
+  for (const [k, colour] of at) { up.addColorStop(k / 2, colour); up.addColorStop(1 - k / 2, colour) }
+  g.fillStyle = up
+  g.fillRect(0, 0, 128, 256)
+  const across = g.createLinearGradient(0, 0, 128, 0)
+  for (const [k, a] of [[0, 0.75], [0.3, 0], [0.7, 0], [1, 0.75]]) across.addColorStop(k, `rgba(30,14,6,${a})`)
+  g.fillStyle = across
+  g.fillRect(0, 0, 128, 256)
+  const t = new THREE.CanvasTexture(c)
+  t.colorSpace = THREE.SRGBColorSpace
+  return t
+}
+
 /** A flat piece showing one part of a sheet of pictures. */
 const quad = (w: number, h: number, u0: number, v0: number, u1: number, v1: number) => {
   const q = new THREE.PlaneGeometry(w, h)
@@ -182,10 +237,11 @@ export class Hall {
   private glow: THREE.PointLight
   private sheet = new THREE.MeshBasicMaterial({ transparent: true })
   private sheetBelow = new THREE.MeshBasicMaterial()
+  private door = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 7.6), new THREE.MeshBasicMaterial({ map: daylight() }))
   private mirror: THREE.Object3D
   private pictures!: THREE.ShaderMaterial
   private halo!: THREE.MeshBasicMaterial
-  private opened!: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>
+  opened!: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>
   /** Which exhibit the pointer is on, by its place in `exhibits`. */
   hot = -1
   private warmth = 0
@@ -294,6 +350,10 @@ export class Hall {
     this.group.add(veil)
     sheet.position.set(PORTAL.x, -PORTAL.y, end - 0.3)
     this.group.add(sheet)
+    // Daylight in the doorway, for those who turn round. It reaches as far below the floor, as its reflection.
+    this.door.rotation.y = Math.PI
+    this.door.position.set(0, 0, start + 0.3)
+    this.group.add(this.door)
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(half * 2.2, L + 1).rotateX(-Math.PI / 2), std({ color: '#2a1812', roughness: 0.5, transparent: true, opacity: 0.86 }))
     floor.position.set(0, 0.0, mid)
     floor.renderOrder = 3
@@ -330,7 +390,7 @@ export class Hall {
         parts.push(box(W + t, t, d, 0, H / 2, d / 2, c), box(W + t, t, d, 0, -H / 2, d / 2, c), box(t, H, d, -W / 2, 0, d / 2, c), box(t, H, d, W / 2, 0, d / 2, c))
       }
       // The case behind, let into the wall, and the board for the title.
-      parts.push(box(w + 0.2, h + 0.2, 1.2, 0, 0, -0.62, '#3a2114'), box(1.42, 0.42, 0.9, 0, -h / 2 - 0.47, -0.44, '#24160d'))
+      parts.push(box(w + 0.2, h + 0.2, 1.2, 0, 0, -0.62, '#6e4027'), box(1.42, 0.42, 0.9, 0, -h / 2 - 0.47, -0.44, '#24160d'))
       if (!e.quiet) parts.push(box(0.05, 0.05, 0.3, 0, h / 2 + 0.26, 0.13, '#c79a4e'), box(Math.min(0.9, w * 0.6), 0.055, 0.075, 0, h / 2 + 0.25, 0.3, '#c79a4e'))
       wood.push(merge(parts).applyMatrix4(place))
       const c = cells[e.id]
@@ -364,7 +424,7 @@ export class Hall {
     glow.renderOrder = 1
     g.add(new THREE.Mesh(merge(wood), vertexPaint({ rough: 0.42, metal: 0.2 })), new THREE.Mesh(merge(glass), this.pictures), new THREE.Mesh(merge(signs), signMat), glow)
     // The full picture, laid over the small one while a frame is open.
-    this.opened = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0 }))
+    this.opened = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, map: new THREE.DataTexture(new Uint8Array(4), 1, 1) }))
     this.opened.visible = false
     this.group.add(this.opened)
     return g
@@ -391,7 +451,9 @@ export class Hall {
     }
     const have = this.sharp.get(e.id)
     if (have) { lay(have); return }
-    new THREE.TextureLoader().load(`/museum/${e.id}.webp`, (t) => {
+    void picture(`/museum/${e.id}.webp`).then((im) => {
+      const t = new THREE.Texture(im)
+      t.needsUpdate = true
       t.colorSpace = THREE.SRGBColorSpace
       t.anisotropy = 8
       this.sharp.set(e.id, t)
@@ -428,7 +490,7 @@ export class Hall {
       // The case behind, the board for the title, two feet, and a lamp above.
       const foot = e.at.y - h / 2 - 0.2
       parts.push(
-        box(w + 0.5, h + 0.5, 0.26, 0, 0, -0.14, '#3a2114'), box(2.12, 0.5, 0.16, 0, -h / 2 - 0.58, 0.0, '#24160d'), box(2.2, 0.035, 0.19, 0, -h / 2 - 0.31, 0.01, '#c79a4e'),
+        box(w + 0.5, h + 0.5, 0.26, 0, 0, -0.14, '#8a5230'), box(2.12, 0.5, 0.16, 0, -h / 2 - 0.58, 0.0, '#24160d'), box(2.2, 0.035, 0.19, 0, -h / 2 - 0.31, 0.01, '#c79a4e'),
         box(0.12, foot, 0.16, -w * 0.36, -h / 2 - 0.2 - foot / 2, -0.14, '#24160d'), box(0.12, foot, 0.16, w * 0.36, -h / 2 - 0.2 - foot / 2, -0.14, '#24160d'),
         box(0.05, 0.05, 0.34, 0, h / 2 + 0.42, 0.15, '#c79a4e'), box(w * 0.55, 0.07, 0.09, 0, h / 2 + 0.41, 0.34, '#c79a4e'),
       )
@@ -473,10 +535,10 @@ export class Hall {
     const from = frameZ(5) - 1.6
     const to = frameZ(6) + 1.6
     const at: THREE.Matrix4[] = []
-    for (let k = 0; k < 100; k++) at.push(mat((k % 2 ? 1 : -1) * (HALL.half - 0.24), 1.47, lerp(from, to, k / 99)))
+    for (let k = 0; k < 100; k++) at.push(mat((k % 2 ? 1 : -1) * (HALL.half - 0.11), 1.47, lerp(from, to, k / 99)))
     this.dayLights = new THREE.MeshBasicMaterial({ color: '#ffffff' })
     const cups = instanced(paint(new THREE.CylinderGeometry(0.05, 0.036, 0.07, 10).translate(0, -0.055, 0), '#2a2622'), vertexPaint({ rough: 0.7 }), at)
-    const ledge = new THREE.Mesh(merge([-1, 1].map((s) => box(0.34, 0.04, from - to + 0.8, s * (HALL.half - 0.17), 1.36, (from + to) / 2, '#1a1613'))), vertexPaint({ rough: 0.8 }))
+    const ledge = new THREE.Mesh(merge([-1, 1].map((s) => box(0.2, 0.04, from - to + 0.8, s * (HALL.half - 0.1), 1.36, (from + to) / 2, '#1a1613'))), vertexPaint({ rough: 0.8 }))
     const g = new THREE.Group()
     g.add(instanced(new THREE.SphereGeometry(0.03, 10, 8).scale(1, 1.5, 1), this.dayLights, at), cups, ledge)
     return g
@@ -495,7 +557,7 @@ export class Hall {
     }
     this.halo.opacity = 0.55 * k
     this.signs.emissiveIntensity = this.greatSigns.emissiveIntensity = 0.2 + 0.7 * Math.max(k, t > QUIET[1] ? quietLight(t) * 0.8 : 0)
-    const day = smooth(QUIET[1], QUIET[1] + 1.6, t)
+    const day = smooth(QUIET[1], DAYS_FROM, t)
     this.dayLights.color.setRGB(0.25 + 1.5 * day, 0.16 + 1.05 * day, 0.08 + 0.55 * day)
     if (this.opened.visible) {
       this.opened.material.color.setScalar(0.92 * (exhibits.find((e) => e.id === this.want)?.quiet ? quietLight(t) : 0.12 + 0.88 * k))
@@ -508,6 +570,8 @@ export class Hall {
     this.sheetBelow.color.copy(this.sheet.color)
     this.sheet.opacity = 1 - smooth(155.5, 160.5, t)
     this.sheet.visible = this.sheet.opacity > 0.004
+    this.door.visible = t > 117
+    this.door.material.color.setScalar(0.95 * k)
     this.mirror.visible = t > 112.2
     // Three lamps take turns, each moving on only while it is dark.
     this.lights.forEach((l, j) => {

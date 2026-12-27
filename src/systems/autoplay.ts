@@ -8,7 +8,8 @@ import { narrationLeft, updateSound } from './audioDirector'
 import { beatAt, beats } from './beats'
 import { cancelTravel } from './chapterStops'
 import { feltAt, feltLength, timeAt } from './pace'
-import { driveTo, getFelt, setDrive } from './scrollTimeline'
+import { driveTo, getFelt, inWalk, setDrive } from './scrollTimeline'
+import { exhibits, stopAt, stops } from '../world/hall'
 
 let playing = false
 let speed = 0
@@ -43,11 +44,15 @@ const BREATH = 0.9
 const BREATH_QUIET = 3.5
 let breath = 0
 let lastBeat = -1
+/** Seconds still to rest before the frame on show. */
+let linger = 0
+let lastStop = -1
 
 function advance(dt: number) {
   const felt = getFelt()
   const t = timeAt(felt)
-  let target = journeySettings.autoplaySpeed
+  const { museum } = journeySettings
+  let target = inWalk(t) ? museum.autoplaySpeed : journeySettings.autoplaySpeed
   const i = beatAt(t)
   let wall = feltLength
   if (i !== lastBeat) { lastBeat = i; breath = i >= 0 ? (beats[i].quiet ? BREATH_QUIET : BREATH) : 0 }
@@ -60,6 +65,17 @@ function advance(dt: number) {
       // Spread what is left of the view over what is left of the words.
       target = Math.min(target, Math.max(0, end - felt) / left)
       wall = end - 0.001
+    }
+  }
+  // Every frame of the museum is given time, whether something is said there or not.
+  const stop = inWalk(t) ? stopAt(t) : -1
+  if (stop !== lastStop) { lastStop = stop; linger = stop < 0 ? 0 : exhibits[stop].quiet ? museum.lingerQuiet : museum.linger }
+  if (stop >= 0) {
+    linger = Math.max(0, linger - dt)
+    if (linger > 0.05) {
+      const end = feltAt(stops[stop][1])
+      target = Math.min(target, Math.max(0, end - felt) / linger)
+      wall = Math.min(wall, end - 0.001)
     }
   }
   speed += (target - speed) * (1 - Math.exp(-dt * 1.8))

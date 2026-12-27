@@ -97,6 +97,17 @@ button { font-family: inherit; }
   color: var(--quietText);
 }
 
+/* The loading line stands where the Enter button will be, so nothing moves when it is done. */
+.enterStart { min-height: 128px; }
+.enterReady { display: flex; flex-direction: column; align-items: center; animation: arrive 0.9s ease both; }
+@keyframes arrive { from { opacity: 0; } }
+.loading { display: flex; flex-direction: column; align-items: center; }
+.loadingLabel { margin: 0 0 16px; font-weight: 600; font-size: 13px; letter-spacing: 0.06em; }
+.loadingBar { width: min(280px, 70vw); height: 2px; background: rgba(244, 239, 230, 0.18); overflow: hidden; }
+.loadingBar span { display: block; height: 100%; background: var(--sun); transform-origin: left; transition: transform 0.4s ease; }
+.loadingPercent { margin: 12px 0 0; font-weight: 300; font-size: 14px; font-variant-numeric: tabular-nums; color: var(--quietText); }
+.loading .scrollHint { margin-top: 16px; }
+
 .skipIntro {
   position: absolute;
   bottom: 28px;
@@ -407,6 +418,40 @@ button { font-family: inherit; }
   cursor: pointer;
 }
 .museumHint button:hover { background: var(--sun); border-color: var(--sun); color: var(--base); }
+/* Walking freely: the way back to the flight, and for a moment how to move. */
+.museumHint .strollContinue { background: var(--sun); border-color: var(--sun); color: var(--base); font-size: 14px; }
+.museumHint .strollContinue:hover { background: var(--text); border-color: var(--text); }
+/* From frame 6 to the end of the hundred days nothing on the screen calls out. */
+.museumHint .strollContinue.isQuiet { background: none; border-color: rgba(244, 239, 230, 0.6); color: var(--text); }
+.museumHint:has(.strollContinue) { padding-left: 8px; }
+.strollHint {
+  position: fixed;
+  top: 68px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9;
+  margin: 0;
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: rgba(7, 8, 12, 0.5);
+  font-size: 13px;
+  text-align: center;
+  width: max-content;
+  max-width: calc(100vw - 48px);
+  pointer-events: none;
+  animation: strollHint 8s ease forwards;
+}
+@keyframes strollHint { 0% { opacity: 0; } 8%, 85% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
+@media (max-width: 1040px) {
+  .museumHint p { white-space: normal; width: 210px; line-height: 1.3; }
+  .museumHint { border-radius: 24px; }
+}
+
+/* Sideways swipes are ours to read; while walking freely, every swipe is. */
+body { touch-action: pan-y pinch-zoom; }
+body.isStrolling { touch-action: pinch-zoom; }
+body.isLooking { user-select: none; -webkit-user-select: none; }
+
 /* Only for those who move with the keyboard. */
 .museumHint .museumNear:not(:focus-visible) { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; overflow: hidden; clip-path: inset(50%); }
 
@@ -498,6 +543,8 @@ button { font-family: inherit; }
 
 @media (max-width: 767px) {
   .museumHint { top: 100px; padding: 5px 6px 5px 16px; font-size: 13px; gap: 10px; }
+  .museumHint p { width: 190px; }
+  .strollHint { top: 156px; width: min(300px, calc(100vw - 48px)); border-radius: 18px; }
   .museumIndex { top: 150px; max-height: 60vh; }
   .museumScroll { padding: 18px 22px 24px; }
   .museumHead h2 { font-size: 21px; }
