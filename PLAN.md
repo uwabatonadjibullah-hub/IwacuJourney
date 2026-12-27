@@ -351,7 +351,7 @@ mobile data, not just on a fast laptop.
 |--------------------------------------------------------|-------------------------------------------------------|
 | First load before Enter (HTML, JS, font, Enter screen) | Under 1.5 MB                                          |
 | Assets per chapter                                     | Under 8 MB                                            |
-| Everything together, loaded before Enter               | About 22 MB, kept as small as it will go              |
+| Everything together, loaded before Enter               | About 24 MB, kept as small as it will go              |
 | Frame rate                                             | 60 fps desktop, 30 fps or better on a mid range phone |
 | Draw calls per frame                                   | Under 150                                             |
 | Device pixel ratio                                     | Capped at 1.5 on mobile, 2 on desktop                 |
